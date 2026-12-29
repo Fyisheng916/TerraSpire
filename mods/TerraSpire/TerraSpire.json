@@ -1,0 +1,17 @@
+{
+  "id": "TerraSpire",
+  "name": "杀戮泰拉 / TerraSpire",
+  "author": "益生菌",
+  "version": "1.0.1",
+  "description": "可选第二幕「泰拉大陆」，包含14组普通遭遇、3组精英、血肉墙首领、8个事件、15件遗物和10种药水。\nAn optional Terraria-themed Act 2 with 14 regular encounters, 3 elites, the Wall of Flesh, 8 events, 15 relics and 10 potions.",
+  "has_dll": true,
+  "has_pck": false,
+  "affects_gameplay": true,
+  "min_game_version": "0.115.0",
+  "dependencies": [
+    {
+      "id": "BaseLib",
+      "min_version": "3.4.9"
+    }
+  ]
+}

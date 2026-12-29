@@ -1,0 +1,310 @@
+{
+  "zombie": {
+    "file": "zombie.png",
+    "frames": 3,
+    "width": 34,
+    "frame_height": 46,
+    "fps": 5
+  },
+  "eye": {
+    "file": "eye.png",
+    "frames": 2,
+    "width": 37,
+    "frame_height": 22
+  },
+  "harpy": {
+    "file": "harpy.png",
+    "frames": 6,
+    "width": 92,
+    "frame_height": 74,
+    "fps": 7
+  },
+  "hornet": {
+    "file": "hornet.png",
+    "frames": 3,
+    "width": 44,
+    "frame_height": 38,
+    "fps": 10
+  },
+  "miner": {
+    "file": "miner.png",
+    "frames": 15,
+    "width": 30,
+    "frame_height": 48,
+    "fps": 5
+  },
+  "bat": {
+    "file": "bat.png",
+    "frames": 5,
+    "width": 28,
+    "frame_height": 24,
+    "fps": 10
+  },
+  "demon": {
+    "file": "demon.png",
+    "frames": 5,
+    "width": 82,
+    "frame_height": 56,
+    "fps": 7
+  },
+  "worm_head": {
+    "file": "worm_head.png",
+    "frames": 1,
+    "width": 64,
+    "frame_height": 96,
+    "fps": 5
+  },
+  "worm_body": {
+    "file": "worm_body.png",
+    "frames": 1,
+    "width": 64,
+    "frame_height": 96,
+    "fps": 5
+  },
+  "worm_tail": {
+    "file": "worm_tail.png",
+    "frames": 1,
+    "width": 64,
+    "frame_height": 96,
+    "fps": 5
+  },
+  "brain": {
+    "file": "brain.png",
+    "frames": 8,
+    "width": 198,
+    "frame_height": 180,
+    "fps": 5
+  },
+  "creeper": {
+    "file": "creeper.png",
+    "frames": 1,
+    "width": 34,
+    "frame_height": 34,
+    "fps": 5
+  },
+  "skeletron": {
+    "file": "skeletron.png",
+    "frames": 1,
+    "width": 80,
+    "frame_height": 102,
+    "fps": 5
+  },
+  "hand": {
+    "file": "hand.png",
+    "frames": 1,
+    "width": 56,
+    "frame_height": 76,
+    "fps": 5
+  },
+  "wall": {
+    "file": "wall.png",
+    "frames": 2,
+    "width": 142,
+    "frame_height": 104,
+    "fps": 5
+  },
+  "wall_eye": {
+    "file": "wall_eye.png",
+    "frames": 2,
+    "width": 130,
+    "frame_height": 104,
+    "fps": 5
+  },
+  "hungry": {
+    "file": "hungry.png",
+    "frames": 3,
+    "width": 40,
+    "frame_height": 36,
+    "fps": 5
+  },
+  "goblin": {
+    "file": "goblin.png",
+    "frames": 25,
+    "width": 34,
+    "frame_height": 44,
+    "fps": 5
+  },
+  "guide": {
+    "file": "guide.png",
+    "frames": 26,
+    "width": 36,
+    "frame_height": 48,
+    "fps": 5
+  },
+  "blood_zombie": {
+    "file": "blood_zombie.png",
+    "frames": 9,
+    "width": 40,
+    "frame_height": 44,
+    "fps": 5
+  },
+  "drippler": {
+    "file": "drippler.png",
+    "frames": 8,
+    "width": 30,
+    "frame_height": 40,
+    "fps": 10
+  },
+  "flying_fish": {
+    "file": "flying_fish.png",
+    "frames": 4,
+    "width": 38,
+    "frame_height": 30,
+    "fps": 10
+  },
+  "dandelion": {
+    "file": "dandelion.png",
+    "frames": 17,
+    "width": 50,
+    "frame_height": 40,
+    "fps": 5
+  },
+  "granite": {
+    "file": "granite.png",
+    "frames": 20,
+    "width": 48,
+    "frame_height": 52,
+    "fps": 5
+  },
+  "shelly": {
+    "file": "shelly.png",
+    "frames": 12,
+    "width": 38,
+    "frame_height": 28,
+    "fps": 5
+  },
+  "bone_head": {
+    "file": "bone_head.png",
+    "frames": 1,
+    "width": 42,
+    "frame_height": 76,
+    "fps": 5
+  },
+  "bone_body": {
+    "file": "bone_body.png",
+    "frames": 1,
+    "width": 42,
+    "frame_height": 24,
+    "fps": 5
+  },
+  "bone_tail": {
+    "file": "bone_tail.png",
+    "frames": 1,
+    "width": 22,
+    "frame_height": 24,
+    "fps": 5
+  },
+  "antlion": {
+    "file": "antlion.png",
+    "frames": 5,
+    "width": 32,
+    "frame_height": 38,
+    "fps": 5
+  },
+  "charger": {
+    "file": "charger.png",
+    "frames": 6,
+    "width": 80,
+    "frame_height": 38,
+    "fps": 5
+  },
+  "man_eater": {
+    "file": "man_eater.png",
+    "frames": 3,
+    "width": 44,
+    "frame_height": 34,
+    "fps": 5
+  },
+  "imp": {
+    "file": "imp.png",
+    "frames": 5,
+    "width": 38,
+    "frame_height": 44,
+    "fps": 7
+  },
+  "caster": {
+    "file": "caster.png",
+    "frames": 3,
+    "width": 30,
+    "frame_height": 46,
+    "fps": 5
+  },
+  "cursed_skull": {
+    "file": "cursed_skull.png",
+    "frames": 1,
+    "width": 26,
+    "frame_height": 28,
+    "fps": 5
+  },
+  "bone_serpent": {
+    "file": "bone_serpent.png",
+    "frames": 1,
+    "width": 430,
+    "frame_height": 180,
+    "fps": 1
+  },
+  "man_eater_whole": {
+    "file": "man_eater_whole.png",
+    "frames": 3,
+    "width": 190,
+    "frame_height": 220,
+    "fps": 3,
+    "vine_anchor": [
+      151,
+      88
+    ],
+    "vine_tile_size": [
+      28,
+      44
+    ]
+  },
+  "armed_zombie": {
+    "file": "armed_zombie.png",
+    "width": 58,
+    "frame_height": 64,
+    "frames": 7,
+    "fps": 7
+  },
+  "raincoat_zombie": {
+    "file": "raincoat_zombie.png",
+    "width": 34,
+    "frame_height": 46,
+    "frames": 3,
+    "fps": 5
+  },
+  "slimed_zombie": {
+    "file": "slimed_zombie.png",
+    "width": 34,
+    "frame_height": 46,
+    "frames": 3,
+    "fps": 5
+  },
+  "zombie_merman": {
+    "file": "zombie_merman.png",
+    "width": 36,
+    "frame_height": 50,
+    "frames": 14,
+    "fps": 7
+  },
+  "eye_fish": {
+    "file": "eye_fish.png",
+    "width": 36,
+    "frame_height": 30,
+    "frames": 4,
+    "fps": 9
+  },
+  "crawdad": {
+    "file": "crawdad.png",
+    "width": 52,
+    "frame_height": 30,
+    "frames": 8,
+    "fps": 6
+  },
+  "goblin_sorcerer": {
+    "file": "goblin_sorcerer.png",
+    "width": 34,
+    "frame_height": 40,
+    "frames": 3,
+    "fps": 5
+  }
+}

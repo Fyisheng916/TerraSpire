@@ -1,0 +1,28 @@
+{
+  "schemaVersion": "0.5.0-delta",
+  "mergeMode": "merge_cards_only",
+  "presentationMode": "knowledge_demon_two_card_choice_modal",
+  "triggerTiming": "Player turns 1, 3, 5, 7... after initial turn draw and before playing cards (duration: 2 full player turns)",
+  "cards": {
+    "wall_corruption_flame": {
+      "action": "add",
+      "titleZh": "腐化·诅咒焰",
+      "role": "WallOfFlesh world-evil choice card (IChoosable)",
+      "portrait1000": "cards/wall_corruption_flame_card_1000x760.png",
+      "portrait500": "cards/wall_corruption_flame_card_500x380.png",
+      "linkedStatusIcon128": "icons/custom_status/status_wall_corruption_flame_icon.png",
+      "linkedStatusIcon64": "icons/compat_64x64/status_wall_corruption_flame_icon.png",
+      "summaryZh": "持续 2 回合：每打出 1 张牌受到 1 点伤害（可被格挡）；你造成的直接攻击伤害提高 25%。"
+    },
+    "wall_crimson_ichor": {
+      "action": "add",
+      "titleZh": "猩红·灵液雨",
+      "role": "WallOfFlesh world-evil choice card (IChoosable)",
+      "portrait1000": "cards/wall_crimson_ichor_card_1000x760.png",
+      "portrait500": "cards/wall_crimson_ichor_card_500x380.png",
+      "linkedStatusIcon128": "icons/custom_status/status_wall_crimson_ichor_icon.png",
+      "linkedStatusIcon64": "icons/compat_64x64/status_wall_crimson_ichor_icon.png",
+      "summaryZh": "持续 2 回合：你从卡牌获得的格挡减少 2 点（等同临时 -2 敏捷，不受人工制品影响）；敌怪造成的直接攻击伤害降低 25%。"
+    }
+  }
+}

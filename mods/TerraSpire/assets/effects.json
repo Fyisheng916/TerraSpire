@@ -1,0 +1,1443 @@
+{
+  "fps": 30,
+  "effects": {
+    "hex_mark": {
+      "width": 192,
+      "height": 192,
+      "pivot": [
+        96,
+        96
+      ],
+      "frames": 24,
+      "fps": 30,
+      "loop": true,
+      "pages": [
+        {
+          "file": "effects/hex_mark-p0.png",
+          "first": 0,
+          "count": 24
+        }
+      ]
+    },
+    "arm_drop_single": {
+      "width": 256,
+      "height": 256,
+      "pivot": [
+        128,
+        128
+      ],
+      "frames": 24,
+      "fps": 30,
+      "loop": false,
+      "pages": [
+        {
+          "file": "effects/arm_drop_single-p0.png",
+          "first": 0,
+          "count": 24
+        }
+      ]
+    },
+    "arm_drop_horde": {
+      "width": 320,
+      "height": 256,
+      "pivot": [
+        160,
+        128
+      ],
+      "frames": 24,
+      "fps": 30,
+      "loop": false,
+      "pages": [
+        {
+          "file": "effects/arm_drop_horde-p0.png",
+          "first": 0,
+          "count": 24
+        }
+      ]
+    },
+    "fire_mark": {
+      "width": 192,
+      "height": 192,
+      "pivot": [
+        96,
+        96
+      ],
+      "frames": 30,
+      "fps": 30,
+      "loop": true,
+      "pages": [
+        {
+          "file": "effects/fire_mark-p0.png",
+          "first": 0,
+          "count": 30
+        }
+      ]
+    },
+    "fire_tick": {
+      "width": 192,
+      "height": 192,
+      "pivot": [
+        96,
+        96
+      ],
+      "frames": 18,
+      "fps": 30,
+      "loop": false,
+      "pages": [
+        {
+          "file": "effects/fire_tick-p0.png",
+          "first": 0,
+          "count": 18
+        }
+      ]
+    },
+    "fire_burst": {
+      "width": 320,
+      "height": 320,
+      "pivot": [
+        160,
+        160
+      ],
+      "frames": 24,
+      "fps": 30,
+      "loop": false,
+      "pages": [
+        {
+          "file": "effects/fire_burst-p0.png",
+          "first": 0,
+          "count": 24
+        }
+      ]
+    },
+    "rift": {
+      "width": 256,
+      "height": 320,
+      "pivot": [
+        128,
+        160
+      ],
+      "frames": 30,
+      "fps": 30,
+      "loop": false,
+      "pages": [
+        {
+          "file": "effects/rift-p0.png",
+          "first": 0,
+          "count": 25
+        },
+        {
+          "file": "effects/rift-p1.png",
+          "first": 25,
+          "count": 5
+        }
+      ]
+    },
+    "tailwind": {
+      "width": 512,
+      "height": 192,
+      "pivot": [
+        256,
+        96
+      ],
+      "frames": 36,
+      "fps": 30,
+      "loop": true,
+      "pages": [
+        {
+          "file": "effects/tailwind-p0.png",
+          "first": 0,
+          "count": 36
+        }
+      ]
+    },
+    "headwind": {
+      "width": 512,
+      "height": 192,
+      "pivot": [
+        256,
+        96
+      ],
+      "frames": 36,
+      "fps": 30,
+      "loop": true,
+      "pages": [
+        {
+          "file": "effects/headwind-p0.png",
+          "first": 0,
+          "count": 36
+        }
+      ]
+    },
+    "lifesteal": {
+      "width": 256,
+      "height": 160,
+      "pivot": [
+        128,
+        80
+      ],
+      "frames": 24,
+      "fps": 30,
+      "loop": false,
+      "pages": [
+        {
+          "file": "effects/lifesteal-p0.png",
+          "first": 0,
+          "count": 24
+        }
+      ]
+    },
+    "bait_target": {
+      "width": 192,
+      "height": 192,
+      "pivot": [
+        96,
+        96
+      ],
+      "frames": 30,
+      "fps": 30,
+      "loop": true,
+      "pages": [
+        {
+          "file": "effects/bait_target-p0.png",
+          "first": 0,
+          "count": 30
+        }
+      ]
+    },
+    "momentum": {
+      "width": 320,
+      "height": 160,
+      "pivot": [
+        160,
+        80
+      ],
+      "frames": 24,
+      "fps": 30,
+      "loop": true,
+      "pages": [
+        {
+          "file": "effects/momentum-p0.png",
+          "first": 0,
+          "count": 24
+        }
+      ]
+    },
+    "venom_splatter": {
+      "width": 224,
+      "height": 224,
+      "pivot": [
+        112,
+        112
+      ],
+      "frames": 18,
+      "fps": 30,
+      "loop": false,
+      "pages": [
+        {
+          "file": "effects/venom_splatter-p0.png",
+          "first": 0,
+          "count": 18
+        }
+      ]
+    },
+    "constrict": {
+      "width": 256,
+      "height": 256,
+      "pivot": [
+        128,
+        128
+      ],
+      "frames": 24,
+      "fps": 30,
+      "loop": false,
+      "pages": [
+        {
+          "file": "effects/constrict-p0.png",
+          "first": 0,
+          "count": 24
+        }
+      ]
+    },
+    "link_start": {
+      "width": 512,
+      "height": 144,
+      "pivot": [
+        256,
+        120
+      ],
+      "frames": 18,
+      "fps": 30,
+      "loop": false,
+      "pages": [
+        {
+          "file": "effects/link_start-p0.png",
+          "first": 0,
+          "count": 18
+        }
+      ],
+      "role": "hand_card_arch_start",
+      "anchorLeft": [
+        36,
+        120
+      ],
+      "anchorRight": [
+        476,
+        120
+      ]
+    },
+    "link_loop": {
+      "width": 512,
+      "height": 144,
+      "pivot": [
+        256,
+        120
+      ],
+      "frames": 24,
+      "fps": 30,
+      "loop": true,
+      "pages": [
+        {
+          "file": "effects/link_loop-p0.png",
+          "first": 0,
+          "count": 24
+        }
+      ],
+      "role": "hand_card_arch_loop",
+      "anchorLeft": [
+        36,
+        120
+      ],
+      "anchorRight": [
+        476,
+        120
+      ],
+      "archClearancePx": 86
+    },
+    "link_tighten": {
+      "width": 512,
+      "height": 144,
+      "pivot": [
+        256,
+        120
+      ],
+      "frames": 18,
+      "fps": 30,
+      "loop": false,
+      "pages": [
+        {
+          "file": "effects/link_tighten-p0.png",
+          "first": 0,
+          "count": 18
+        }
+      ],
+      "role": "hand_card_arch_tighten",
+      "anchorLeft": [
+        36,
+        120
+      ],
+      "anchorRight": [
+        476,
+        120
+      ]
+    },
+    "link_end": {
+      "width": 512,
+      "height": 144,
+      "pivot": [
+        256,
+        120
+      ],
+      "frames": 18,
+      "fps": 30,
+      "loop": false,
+      "pages": [
+        {
+          "file": "effects/link_end-p0.png",
+          "first": 0,
+          "count": 18
+        }
+      ],
+      "role": "hand_card_arch_end",
+      "anchorLeft": [
+        36,
+        120
+      ],
+      "anchorRight": [
+        476,
+        120
+      ]
+    },
+    "link_node": {
+      "width": 64,
+      "height": 64,
+      "pivot": [
+        32,
+        32
+      ],
+      "frames": 24,
+      "fps": 30,
+      "loop": true,
+      "pages": [
+        {
+          "file": "effects/link_node-p0.png",
+          "first": 0,
+          "count": 24
+        }
+      ],
+      "role": "hand_card_top_anchor_jewel"
+    },
+    "link_segment": {
+      "width": 256,
+      "height": 48,
+      "pivot": [
+        128,
+        24
+      ],
+      "frames": 24,
+      "fps": 30,
+      "loop": true,
+      "pages": [
+        {
+          "file": "effects/link_segment-p0.png",
+          "first": 0,
+          "count": 24
+        }
+      ],
+      "role": "hand_card_bezier_strand",
+      "tileableX": true
+    },
+    "card_link_border_start": {
+      "width": 320,
+      "height": 420,
+      "pivot": [
+        160,
+        210
+      ],
+      "frames": 18,
+      "fps": 30,
+      "loop": false,
+      "pages": [
+        {
+          "file": "effects/card_link_border_start-p0.png",
+          "first": 0,
+          "count": 18
+        }
+      ],
+      "role": "linked_card_border_aura_start",
+      "innerSafeRect": [
+        24,
+        24,
+        272,
+        372
+      ]
+    },
+    "card_link_border_loop": {
+      "width": 320,
+      "height": 420,
+      "pivot": [
+        160,
+        210
+      ],
+      "frames": 24,
+      "fps": 30,
+      "loop": true,
+      "pages": [
+        {
+          "file": "effects/card_link_border_loop-p0.png",
+          "first": 0,
+          "count": 19
+        },
+        {
+          "file": "effects/card_link_border_loop-p1.png",
+          "first": 19,
+          "count": 5
+        }
+      ],
+      "role": "linked_card_border_aura_loop",
+      "innerSafeRect": [
+        24,
+        24,
+        272,
+        372
+      ]
+    },
+    "card_link_border_tighten": {
+      "width": 320,
+      "height": 420,
+      "pivot": [
+        160,
+        210
+      ],
+      "frames": 18,
+      "fps": 30,
+      "loop": false,
+      "pages": [
+        {
+          "file": "effects/card_link_border_tighten-p0.png",
+          "first": 0,
+          "count": 18
+        }
+      ],
+      "role": "linked_card_border_aura_trigger"
+    },
+    "card_link_border_end": {
+      "width": 320,
+      "height": 420,
+      "pivot": [
+        160,
+        210
+      ],
+      "frames": 18,
+      "fps": 30,
+      "loop": false,
+      "pages": [
+        {
+          "file": "effects/card_link_border_end-p0.png",
+          "first": 0,
+          "count": 18
+        }
+      ],
+      "role": "linked_card_border_aura_end"
+    },
+    "imp_absorb_fire": {
+      "width": 256,
+      "height": 256,
+      "pivot": [
+        128,
+        128
+      ],
+      "frames": 30,
+      "fps": 30,
+      "durationSec": 1.0,
+      "loop": false,
+      "attachPoint": "unit_chest",
+      "recommendedBlendMode": "add",
+      "lastFrameTransparent": true,
+      "pages": [
+        {
+          "file": "effects/imp_absorb_fire-p0.png",
+          "first": 0,
+          "count": 30
+        }
+      ]
+    },
+    "dandelion_gust": {
+      "width": 320,
+      "height": 256,
+      "pivot": [
+        160,
+        140
+      ],
+      "frames": 30,
+      "fps": 30,
+      "durationSec": 1.0,
+      "loop": false,
+      "attachPoint": "unit_center",
+      "recommendedBlendMode": "mix",
+      "lastFrameTransparent": true,
+      "pages": [
+        {
+          "file": "effects/dandelion_gust-p0.png",
+          "first": 0,
+          "count": 30
+        }
+      ]
+    },
+    "blood_bait_drop": {
+      "width": 256,
+      "height": 256,
+      "pivot": [
+        128,
+        128
+      ],
+      "frames": 24,
+      "fps": 30,
+      "durationSec": 0.8,
+      "loop": false,
+      "attachPoint": "drippler_origin",
+      "recommendedBlendMode": "mix",
+      "lastFrameTransparent": true,
+      "pages": [
+        {
+          "file": "effects/blood_bait_drop-p0.png",
+          "first": 0,
+          "count": 24
+        }
+      ]
+    },
+    "bloodtide_swirl": {
+      "width": 256,
+      "height": 256,
+      "pivot": [
+        128,
+        128
+      ],
+      "frames": 30,
+      "fps": 30,
+      "durationSec": 1.0,
+      "loop": false,
+      "attachPoint": "unit_center",
+      "recommendedBlendMode": "mix",
+      "lastFrameTransparent": true,
+      "pages": [
+        {
+          "file": "effects/bloodtide_swirl-p0.png",
+          "first": 0,
+          "count": 30
+        }
+      ]
+    },
+    "toxic_mist_cloud": {
+      "width": 384,
+      "height": 256,
+      "pivot": [
+        192,
+        128
+      ],
+      "frames": 36,
+      "fps": 30,
+      "durationSec": 1.2,
+      "loop": false,
+      "attachPoint": "target_player_or_origin",
+      "recommendedBlendMode": "mix",
+      "lastFrameTransparent": true,
+      "pages": [
+        {
+          "file": "effects/toxic_mist_cloud-p0.png",
+          "first": 0,
+          "count": 32
+        },
+        {
+          "file": "effects/toxic_mist_cloud-p1.png",
+          "first": 32,
+          "count": 4
+        }
+      ]
+    },
+    "queen_poison_needle": {
+      "action": "add",
+      "width": 128,
+      "height": 64,
+      "pivot": [
+        32,
+        32
+      ],
+      "frames": 16,
+      "fps": 30,
+      "durationSec": 0.533,
+      "loop": true,
+      "triggerAction": "queen_bee/sting",
+      "startFrame": 16,
+      "endCondition": "on_hit_target",
+      "attachPoint": "projectile_origin",
+      "color": "#82FF60",
+      "opacity": 0.95,
+      "followSubject": false,
+      "recommendedBlendMode": "mix",
+      "lastFrameTransparent": false,
+      "pages": [
+        {
+          "file": "effects/queen_poison_needle-p0.png",
+          "first": 0,
+          "count": 16
+        }
+      ],
+      "note": "蜂王毒针独立弹体（不遮挡意图与血条）"
+    },
+    "queen_dash_trail": {
+      "action": "add",
+      "width": 384,
+      "height": 192,
+      "pivot": [
+        192,
+        96
+      ],
+      "frames": 24,
+      "fps": 30,
+      "durationSec": 0.8,
+      "loop": false,
+      "triggerAction": "queen_bee/dash",
+      "startFrame": 12,
+      "endCondition": "on_clip_end",
+      "attachPoint": "unit_center",
+      "color": "#FFD44E",
+      "opacity": 0.85,
+      "followSubject": true,
+      "recommendedBlendMode": "add",
+      "lastFrameTransparent": true,
+      "pages": [
+        {
+          "file": "effects/queen_dash_trail-p0.png",
+          "first": 0,
+          "count": 16
+        },
+        {
+          "file": "effects/queen_dash_trail-p1.png",
+          "first": 16,
+          "count": 8
+        }
+      ],
+      "note": "蜂王狂蜂冲刺残影与金光速度轨迹"
+    },
+    "queen_honey_brew": {
+      "action": "add",
+      "width": 256,
+      "height": 256,
+      "pivot": [
+        128,
+        128
+      ],
+      "frames": 30,
+      "fps": 30,
+      "durationSec": 1.0,
+      "loop": false,
+      "triggerAction": "bee/brew",
+      "startFrame": 12,
+      "endCondition": "on_clip_end",
+      "attachPoint": "honey_sac_center",
+      "color": "#FFD648",
+      "opacity": 0.88,
+      "followSubject": false,
+      "recommendedBlendMode": "add",
+      "lastFrameTransparent": true,
+      "pages": [
+        {
+          "file": "effects/queen_honey_brew-p0.png",
+          "first": 0,
+          "count": 16
+        },
+        {
+          "file": "effects/queen_honey_brew-p1.png",
+          "first": 16,
+          "count": 14
+        }
+      ],
+      "note": "小蜜蜂围绕蜂蜜囊酿蜜金色光粒环"
+    },
+    "queen_honey_guard": {
+      "action": "add",
+      "width": 320,
+      "height": 320,
+      "pivot": [
+        160,
+        160
+      ],
+      "frames": 30,
+      "fps": 30,
+      "durationSec": 1.0,
+      "loop": false,
+      "triggerAction": "queen_bee/guard",
+      "startFrame": 12,
+      "endCondition": "on_clip_end",
+      "attachPoint": "unit_center",
+      "color": "#FFD048",
+      "opacity": 0.82,
+      "followSubject": true,
+      "recommendedBlendMode": "add",
+      "lastFrameTransparent": true,
+      "pages": [
+        {
+          "file": "effects/queen_honey_guard-p0.png",
+          "first": 0,
+          "count": 16
+        },
+        {
+          "file": "effects/queen_honey_guard-p1.png",
+          "first": 16,
+          "count": 14
+        }
+      ],
+      "note": "蜂王与小蜜蜂共用蜂蜜六角护盾膜"
+    },
+    "queen_honey_pod_spawn": {
+      "action": "add",
+      "width": 256,
+      "height": 256,
+      "pivot": [
+        128,
+        128
+      ],
+      "frames": 24,
+      "fps": 30,
+      "durationSec": 0.8,
+      "loop": false,
+      "triggerAction": "honey_sac/spawn",
+      "startFrame": 6,
+      "endCondition": "on_clip_end",
+      "attachPoint": "honey_sac_center",
+      "color": "#FFCA3A",
+      "opacity": 0.85,
+      "followSubject": false,
+      "recommendedBlendMode": "add",
+      "lastFrameTransparent": true,
+      "pages": [
+        {
+          "file": "effects/queen_honey_pod_spawn-p0.png",
+          "first": 0,
+          "count": 16
+        },
+        {
+          "file": "effects/queen_honey_pod_spawn-p1.png",
+          "first": 16,
+          "count": 8
+        }
+      ],
+      "note": "蜂蜜囊生成滴落凝结特效"
+    },
+    "queen_honey_pod_break": {
+      "action": "add",
+      "width": 384,
+      "height": 320,
+      "pivot": [
+        192,
+        160
+      ],
+      "frames": 30,
+      "fps": 30,
+      "durationSec": 1.0,
+      "loop": false,
+      "triggerAction": "honey_sac/break",
+      "startFrame": 12,
+      "endCondition": "on_clip_end",
+      "attachPoint": "honey_sac_center",
+      "color": "#FFD648",
+      "opacity": 0.9,
+      "followSubject": false,
+      "recommendedBlendMode": "add",
+      "lastFrameTransparent": true,
+      "pages": [
+        {
+          "file": "effects/queen_honey_pod_break-p0.png",
+          "first": 0,
+          "count": 16
+        },
+        {
+          "file": "effects/queen_honey_pod_break-p1.png",
+          "first": 16,
+          "count": 14
+        }
+      ],
+      "note": "蜂蜜囊破裂双果特效（左金盾=玩家格挡，右翠金光=蜂王回血）"
+    },
+    "queen_bee_swarm": {
+      "action": "add",
+      "width": 320,
+      "height": 256,
+      "pivot": [
+        160,
+        128
+      ],
+      "frames": 30,
+      "fps": 30,
+      "durationSec": 1.0,
+      "loop": false,
+      "triggerAction": "queen_bee/summon",
+      "startFrame": 14,
+      "endCondition": "on_clip_end",
+      "attachPoint": "unit_center",
+      "color": "#FFDA56",
+      "opacity": 0.88,
+      "followSubject": false,
+      "recommendedBlendMode": "mix",
+      "lastFrameTransparent": true,
+      "pages": [
+        {
+          "file": "effects/queen_bee_swarm-p0.png",
+          "first": 0,
+          "count": 16
+        },
+        {
+          "file": "effects/queen_bee_swarm-p1.png",
+          "first": 16,
+          "count": 14
+        }
+      ],
+      "note": "蜂王召唤蜂群与花粉扩散特效"
+    },
+    "queen_poison_mist": {
+      "action": "add",
+      "width": 384,
+      "height": 256,
+      "pivot": [
+        192,
+        128
+      ],
+      "frames": 30,
+      "fps": 30,
+      "durationSec": 1.0,
+      "loop": false,
+      "triggerAction": "queen_bee/sting",
+      "startFrame": 16,
+      "endCondition": "on_clip_end",
+      "attachPoint": "target_center",
+      "color": "#70E45C",
+      "opacity": 0.6,
+      "followSubject": false,
+      "recommendedBlendMode": "mix",
+      "lastFrameTransparent": true,
+      "pages": [
+        {
+          "file": "effects/queen_poison_mist-p0.png",
+          "first": 0,
+          "count": 16
+        },
+        {
+          "file": "effects/queen_poison_mist-p1.png",
+          "first": 16,
+          "count": 14
+        }
+      ],
+      "note": "蜂王低遮挡剧毒瘴气特效"
+    },
+    "eater_vile_saliva": {
+      "action": "add",
+      "width": 160,
+      "height": 128,
+      "pivot": [
+        68,
+        64
+      ],
+      "frames": 18,
+      "fps": 30,
+      "durationSec": 0.6,
+      "loop": true,
+      "triggerAction": "eater_body/saliva",
+      "startFrame": 15,
+      "endCondition": "on_hit_target",
+      "attachPoint": "eater_body_saliva_origin",
+      "color": "#91FF56",
+      "opacity": 0.92,
+      "followSubject": false,
+      "recommendedBlendMode": "add",
+      "lastFrameTransparent": false,
+      "pages": [
+        {
+          "file": "effects/eater_vile_saliva-p0.png",
+          "first": 0,
+          "count": 18
+        }
+      ],
+      "note": "世界吞噬怪魔唾液独立弹体"
+    },
+    "eater_blood_flow": {
+      "action": "add",
+      "width": 384,
+      "height": 128,
+      "pivot": [
+        192,
+        64
+      ],
+      "frames": 30,
+      "fps": 30,
+      "durationSec": 1.0,
+      "loop": false,
+      "triggerAction": "eater_body/blood_equalize",
+      "startFrame": 0,
+      "endCondition": "on_clip_end",
+      "attachPoint": "worm_chain_center",
+      "color": "#F53480",
+      "opacity": 0.85,
+      "followSubject": false,
+      "recommendedBlendMode": "add",
+      "lastFrameTransparent": true,
+      "pages": [
+        {
+          "file": "effects/eater_blood_flow-p0.png",
+          "first": 0,
+          "count": 16
+        },
+        {
+          "file": "effects/eater_blood_flow-p1.png",
+          "first": 16,
+          "count": 14
+        }
+      ],
+      "note": "世界吞噬怪均血沿虫链双向流动光脉"
+    },
+    "brain_confusion_ring": {
+      "action": "add",
+      "width": 320,
+      "height": 320,
+      "pivot": [
+        160,
+        160
+      ],
+      "frames": 30,
+      "fps": 30,
+      "durationSec": 1.0,
+      "loop": false,
+      "triggerAction": "brain/confusion_pulse",
+      "startFrame": 12,
+      "endCondition": "on_clip_end",
+      "attachPoint": "unit_center",
+      "color": "#E152FF",
+      "opacity": 0.82,
+      "followSubject": false,
+      "recommendedBlendMode": "add",
+      "lastFrameTransparent": true,
+      "pages": [
+        {
+          "file": "effects/brain_confusion_ring-p0.png",
+          "first": 0,
+          "count": 16
+        },
+        {
+          "file": "effects/brain_confusion_ring-p1.png",
+          "first": 16,
+          "count": 14
+        }
+      ],
+      "note": "克苏鲁之脑精神错乱紫红螺旋波"
+    },
+    "wall_laser_beam": {
+      "action": "add",
+      "width": 512,
+      "height": 96,
+      "pivot": [
+        256,
+        48
+      ],
+      "frames": 16,
+      "fps": 30,
+      "durationSec": 0.533,
+      "loop": false,
+      "triggerAction": "wall_eye/laser",
+      "startFrame": 11,
+      "endCondition": "on_clip_end",
+      "attachPoint": "wall_eye_laser_origin",
+      "color": "#FF3080",
+      "opacity": 0.95,
+      "followSubject": false,
+      "recommendedBlendMode": "add",
+      "lastFrameTransparent": true,
+      "pages": [
+        {
+          "file": "effects/wall_laser_beam-p0.png",
+          "first": 0,
+          "count": 16
+        }
+      ],
+      "note": "血肉墙双眼猩红激光束"
+    },
+    "wall_deathray_beam": {
+      "action": "add",
+      "width": 512,
+      "height": 144,
+      "pivot": [
+        256,
+        72
+      ],
+      "frames": 24,
+      "fps": 30,
+      "durationSec": 0.8,
+      "loop": false,
+      "triggerAction": "wall_eye/deathray",
+      "startFrame": 20,
+      "endCondition": "on_clip_end",
+      "attachPoint": "wall_eye_laser_origin",
+      "color": "#FF243E",
+      "opacity": 0.98,
+      "followSubject": false,
+      "recommendedBlendMode": "add",
+      "lastFrameTransparent": true,
+      "pages": [
+        {
+          "file": "effects/wall_deathray_beam-p0.png",
+          "first": 0,
+          "count": 16
+        },
+        {
+          "file": "effects/wall_deathray_beam-p1.png",
+          "first": 16,
+          "count": 8
+        }
+      ],
+      "note": "血肉墙聚焦死光粗束激光"
+    },
+    "corruption_cursed_flame_start": {
+      "action": "add",
+      "width": 320,
+      "height": 420,
+      "pivot": [
+        160,
+        210
+      ],
+      "frames": 20,
+      "fps": 30,
+      "durationSec": 0.667,
+      "loop": false,
+      "triggerAction": "world_evil_choice/corruption",
+      "startFrame": 0,
+      "endCondition": "transition_to_loop",
+      "attachPoint": "card_frame_border",
+      "color": "#87FF5C",
+      "opacity": 0.9,
+      "followSubject": true,
+      "recommendedBlendMode": "add",
+      "lastFrameTransparent": false,
+      "pages": [
+        {
+          "file": "effects/corruption_cursed_flame_start-p0.png",
+          "first": 0,
+          "count": 16
+        },
+        {
+          "file": "effects/corruption_cursed_flame_start-p1.png",
+          "first": 16,
+          "count": 4
+        }
+      ],
+      "note": "腐化·诅咒焰边框点燃（中心全透明不遮挡牌面文字）"
+    },
+    "corruption_cursed_flame_loop": {
+      "action": "add",
+      "width": 320,
+      "height": 420,
+      "pivot": [
+        160,
+        210
+      ],
+      "frames": 32,
+      "fps": 30,
+      "durationSec": 1.067,
+      "loop": true,
+      "triggerAction": "world_evil_choice/corruption",
+      "startFrame": 0,
+      "endCondition": "while_corruption_active",
+      "attachPoint": "card_frame_border",
+      "color": "#87FF5C",
+      "opacity": 0.85,
+      "followSubject": true,
+      "recommendedBlendMode": "add",
+      "lastFrameTransparent": false,
+      "pages": [
+        {
+          "file": "effects/corruption_cursed_flame_loop-p0.png",
+          "first": 0,
+          "count": 16
+        },
+        {
+          "file": "effects/corruption_cursed_flame_loop-p1.png",
+          "first": 16,
+          "count": 16
+        }
+      ],
+      "note": "腐化·诅咒焰无缝循环紫黑翠绿边框（中心全透明）"
+    },
+    "corruption_cursed_flame_card_trigger": {
+      "action": "add",
+      "width": 320,
+      "height": 420,
+      "pivot": [
+        160,
+        210
+      ],
+      "frames": 18,
+      "fps": 30,
+      "durationSec": 0.6,
+      "loop": false,
+      "triggerAction": "player/on_card_played_under_corruption",
+      "startFrame": 0,
+      "endCondition": "on_clip_end",
+      "attachPoint": "card_frame_border",
+      "color": "#A0FF68",
+      "opacity": 0.95,
+      "followSubject": true,
+      "recommendedBlendMode": "add",
+      "lastFrameTransparent": true,
+      "pages": [
+        {
+          "file": "effects/corruption_cursed_flame_card_trigger-p0.png",
+          "first": 0,
+          "count": 16
+        },
+        {
+          "file": "effects/corruption_cursed_flame_card_trigger-p1.png",
+          "first": 16,
+          "count": 2
+        }
+      ],
+      "note": "腐化每次打牌外缘闪燃触发特效（绝不遮盖费用和描述）"
+    },
+    "crimson_ichor_rain_start": {
+      "action": "add",
+      "width": 512,
+      "height": 320,
+      "pivot": [
+        256,
+        160
+      ],
+      "frames": 20,
+      "fps": 30,
+      "durationSec": 0.667,
+      "loop": false,
+      "triggerAction": "world_evil_choice/crimson",
+      "startFrame": 0,
+      "endCondition": "transition_to_loop",
+      "attachPoint": "screen_overlay",
+      "color": "#D82C3A",
+      "opacity": 0.8,
+      "followSubject": false,
+      "recommendedBlendMode": "mix",
+      "lastFrameTransparent": false,
+      "pages": [
+        {
+          "file": "effects/crimson_ichor_rain_start-p0.png",
+          "first": 0,
+          "count": 16
+        },
+        {
+          "file": "effects/crimson_ichor_rain_start-p1.png",
+          "first": 16,
+          "count": 4
+        }
+      ],
+      "note": "猩红·灵液雨开启渐入"
+    },
+    "crimson_ichor_rain_loop": {
+      "action": "add",
+      "width": 512,
+      "height": 320,
+      "pivot": [
+        256,
+        160
+      ],
+      "frames": 32,
+      "fps": 30,
+      "durationSec": 1.067,
+      "loop": true,
+      "triggerAction": "world_evil_choice/crimson",
+      "startFrame": 0,
+      "endCondition": "while_crimson_active",
+      "attachPoint": "screen_overlay",
+      "color": "#D82C3A",
+      "opacity": 0.78,
+      "followSubject": false,
+      "recommendedBlendMode": "mix",
+      "lastFrameTransparent": false,
+      "pages": [
+        {
+          "file": "effects/crimson_ichor_rain_loop-p0.png",
+          "first": 0,
+          "count": 16
+        },
+        {
+          "file": "effects/crimson_ichor_rain_loop-p1.png",
+          "first": 16,
+          "count": 16
+        }
+      ],
+      "note": "猩红·灵液雨无缝循环下落灵液滴与边缘染红"
+    },
+    "crimson_ichor_rain_end": {
+      "action": "add",
+      "width": 512,
+      "height": 320,
+      "pivot": [
+        256,
+        160
+      ],
+      "frames": 18,
+      "fps": 30,
+      "durationSec": 0.6,
+      "loop": false,
+      "triggerAction": "world_evil_choice/crimson_end",
+      "startFrame": 0,
+      "endCondition": "on_clip_end",
+      "attachPoint": "screen_overlay",
+      "color": "#D82C3A",
+      "opacity": 0.78,
+      "followSubject": false,
+      "recommendedBlendMode": "mix",
+      "lastFrameTransparent": true,
+      "pages": [
+        {
+          "file": "effects/crimson_ichor_rain_end-p0.png",
+          "first": 0,
+          "count": 16
+        },
+        {
+          "file": "effects/crimson_ichor_rain_end-p1.png",
+          "first": 16,
+          "count": 2
+        }
+      ],
+      "note": "猩红·灵液雨结束消散"
+    },
+    "wall_eye_break": {
+      "action": "add",
+      "width": 320,
+      "height": 320,
+      "pivot": [
+        160,
+        160
+      ],
+      "frames": 24,
+      "fps": 30,
+      "durationSec": 0.8,
+      "loop": false,
+      "triggerAction": "wall_eye/break",
+      "startFrame": 10,
+      "endCondition": "on_clip_end",
+      "attachPoint": "wall_eye_center",
+      "color": "#FF3852",
+      "opacity": 0.92,
+      "followSubject": false,
+      "recommendedBlendMode": "add",
+      "lastFrameTransparent": true,
+      "pages": [
+        {
+          "file": "effects/wall_eye_break-p0.png",
+          "first": 0,
+          "count": 16
+        },
+        {
+          "file": "effects/wall_eye_break-p1.png",
+          "first": 16,
+          "count": 8
+        }
+      ],
+      "note": "血肉墙眼睛暂闭击破与35真伤反噬爆发"
+    },
+    "wall_eye_permanent_break": {
+      "action": "add",
+      "width": 320,
+      "height": 320,
+      "pivot": [
+        160,
+        160
+      ],
+      "frames": 30,
+      "fps": 30,
+      "durationSec": 1.0,
+      "loop": false,
+      "triggerAction": "wall_eye/permanent_break",
+      "startFrame": 10,
+      "endCondition": "on_clip_end",
+      "attachPoint": "wall_eye_center",
+      "color": "#FF3024",
+      "opacity": 0.95,
+      "followSubject": false,
+      "recommendedBlendMode": "add",
+      "lastFrameTransparent": true,
+      "pages": [
+        {
+          "file": "effects/wall_eye_permanent_break-p0.png",
+          "first": 0,
+          "count": 16
+        },
+        {
+          "file": "effects/wall_eye_permanent_break-p1.png",
+          "first": 16,
+          "count": 14
+        }
+      ],
+      "note": "贴脸阶段眼睛永久破坏灼裂爆发"
+    },
+    "wall_phase_transition": {
+      "action": "add",
+      "width": 512,
+      "height": 384,
+      "pivot": [
+        320,
+        192
+      ],
+      "frames": 30,
+      "fps": 30,
+      "durationSec": 1.0,
+      "loop": false,
+      "triggerAction": "wall/phase_remote_to_mid|wall/phase_mid_to_close",
+      "startFrame": 12,
+      "endCondition": "on_clip_end",
+      "attachPoint": "wall_center",
+      "color": "#FF4C26",
+      "opacity": 0.88,
+      "followSubject": false,
+      "recommendedBlendMode": "add",
+      "lastFrameTransparent": true,
+      "pages": [
+        {
+          "file": "effects/wall_phase_transition-p0.png",
+          "first": 0,
+          "count": 16
+        },
+        {
+          "file": "effects/wall_phase_transition-p1.png",
+          "first": 16,
+          "count": 14
+        }
+      ],
+      "note": "血肉墙阶段推进热浪与地狱余烬"
+    },
+    "hungry_guard": {
+      "action": "add",
+      "width": 320,
+      "height": 256,
+      "pivot": [
+        160,
+        128
+      ],
+      "frames": 24,
+      "fps": 30,
+      "durationSec": 0.8,
+      "loop": false,
+      "triggerAction": "hungry/guard",
+      "startFrame": 12,
+      "endCondition": "on_clip_end",
+      "attachPoint": "hungry_to_wall_link",
+      "color": "#FF5276",
+      "opacity": 0.85,
+      "followSubject": false,
+      "recommendedBlendMode": "add",
+      "lastFrameTransparent": true,
+      "pages": [
+        {
+          "file": "effects/hungry_guard-p0.png",
+          "first": 0,
+          "count": 16
+        },
+        {
+          "file": "effects/hungry_guard-p1.png",
+          "first": 16,
+          "count": 8
+        }
+      ],
+      "note": "饿鬼血肉护壁向肉墙输送格挡波"
+    },
+    "hungry_spawn": {
+      "action": "add",
+      "width": 256,
+      "height": 256,
+      "pivot": [
+        128,
+        128
+      ],
+      "frames": 24,
+      "fps": 30,
+      "durationSec": 0.8,
+      "loop": false,
+      "triggerAction": "hungry/spawn",
+      "startFrame": 6,
+      "endCondition": "on_clip_end",
+      "attachPoint": "hungry_spawn_anchor",
+      "color": "#EB2A48",
+      "opacity": 0.88,
+      "followSubject": false,
+      "recommendedBlendMode": "add",
+      "lastFrameTransparent": true,
+      "pages": [
+        {
+          "file": "effects/hungry_spawn-p0.png",
+          "first": 0,
+          "count": 16
+        },
+        {
+          "file": "effects/hungry_spawn-p1.png",
+          "first": 16,
+          "count": 8
+        }
+      ],
+      "note": "饿鬼破肉墙而出召唤爆发特效"
+    }
+  }
+}

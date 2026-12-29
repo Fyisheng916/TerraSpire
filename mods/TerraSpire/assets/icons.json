@@ -1,0 +1,401 @@
+{
+  "icons": {
+    "queen_honey_sac": {
+      "action": "add",
+      "group": "Queen Bee",
+      "meaning": "蜂蜜囊存在",
+      "master128": "icons/custom_status/status_queen_honey_sac_icon.png",
+      "compat64": "icons/compat_64x64/status_queen_honey_sac_icon.png",
+      "size": [
+        128,
+        128
+      ],
+      "compatSize": [
+        64,
+        64
+      ],
+      "numbersDrawnByGame": true
+    },
+    "queen_honey_brew": {
+      "action": "add",
+      "group": "Queen Bee",
+      "meaning": "小蜜蜂酿蜜",
+      "master128": "icons/custom_status/status_queen_honey_brew_icon.png",
+      "compat64": "icons/compat_64x64/status_queen_honey_brew_icon.png",
+      "size": [
+        128,
+        128
+      ],
+      "compatSize": [
+        64,
+        64
+      ],
+      "numbersDrawnByGame": true
+    },
+    "queen_honey_guard": {
+      "action": "add",
+      "group": "Queen Bee",
+      "meaning": "小蜜蜂为蜂王提供格挡",
+      "master128": "icons/custom_status/status_queen_honey_guard_icon.png",
+      "compat64": "icons/compat_64x64/status_queen_honey_guard_icon.png",
+      "size": [
+        128,
+        128
+      ],
+      "compatSize": [
+        64,
+        64
+      ],
+      "numbersDrawnByGame": true
+    },
+    "queen_dash_ramp": {
+      "action": "add",
+      "group": "Queen Bee",
+      "meaning": "蜂王根据生命提升冲刺段数",
+      "master128": "icons/custom_status/status_queen_dash_ramp_icon.png",
+      "compat64": "icons/compat_64x64/status_queen_dash_ramp_icon.png",
+      "size": [
+        128,
+        128
+      ],
+      "compatSize": [
+        64,
+        64
+      ],
+      "numbersDrawnByGame": true
+    },
+    "queen_poison_needle": {
+      "action": "add",
+      "group": "Queen Bee",
+      "meaning": "蜂王毒针",
+      "master128": "icons/custom_status/status_queen_poison_needle_icon.png",
+      "compat64": "icons/compat_64x64/status_queen_poison_needle_icon.png",
+      "size": [
+        128,
+        128
+      ],
+      "compatSize": [
+        64,
+        64
+      ],
+      "numbersDrawnByGame": true
+    },
+    "eater_blood_equalize": {
+      "action": "add",
+      "group": "Eater of Worlds",
+      "meaning": "世界吞噬怪均血",
+      "master128": "icons/custom_status/status_eater_blood_equalize_icon.png",
+      "compat64": "icons/compat_64x64/status_eater_blood_equalize_icon.png",
+      "size": [
+        128,
+        128
+      ],
+      "compatSize": [
+        64,
+        64
+      ],
+      "numbersDrawnByGame": true
+    },
+    "eater_regrowth": {
+      "action": "add",
+      "group": "Eater of Worlds",
+      "meaning": "世界吞噬怪增生",
+      "master128": "icons/custom_status/status_eater_regrowth_icon.png",
+      "compat64": "icons/compat_64x64/status_eater_regrowth_icon.png",
+      "size": [
+        128,
+        128
+      ],
+      "compatSize": [
+        64,
+        64
+      ],
+      "numbersDrawnByGame": true
+    },
+    "eater_head_weakpoint": {
+      "action": "add",
+      "group": "Eater of Worlds",
+      "meaning": "头部弱点",
+      "master128": "icons/custom_status/status_eater_head_weakpoint_icon.png",
+      "compat64": "icons/compat_64x64/status_eater_head_weakpoint_icon.png",
+      "size": [
+        128,
+        128
+      ],
+      "compatSize": [
+        64,
+        64
+      ],
+      "numbersDrawnByGame": true
+    },
+    "eater_magic_saliva": {
+      "action": "add",
+      "group": "Eater of Worlds",
+      "meaning": "魔唾液吸血",
+      "master128": "icons/custom_status/status_eater_magic_saliva_icon.png",
+      "compat64": "icons/compat_64x64/status_eater_magic_saliva_icon.png",
+      "size": [
+        128,
+        128
+      ],
+      "compatSize": [
+        64,
+        64
+      ],
+      "numbersDrawnByGame": true
+    },
+    "eater_tail_guard": {
+      "action": "add",
+      "group": "Eater of Worlds",
+      "meaning": "尾部为身体提供格挡",
+      "master128": "icons/custom_status/status_eater_tail_guard_icon.png",
+      "compat64": "icons/compat_64x64/status_eater_tail_guard_icon.png",
+      "size": [
+        128,
+        128
+      ],
+      "compatSize": [
+        64,
+        64
+      ],
+      "numbersDrawnByGame": true
+    },
+    "eater_tail_fury": {
+      "action": "add",
+      "group": "Eater of Worlds",
+      "meaning": "尾部强化",
+      "master128": "icons/custom_status/status_eater_tail_fury_icon.png",
+      "compat64": "icons/compat_64x64/status_eater_tail_fury_icon.png",
+      "size": [
+        128,
+        128
+      ],
+      "compatSize": [
+        64,
+        64
+      ],
+      "numbersDrawnByGame": true
+    },
+    "eater_new_segment": {
+      "action": "add",
+      "group": "Eater of Worlds",
+      "meaning": "新增虫节暂时标记",
+      "master128": "icons/custom_status/status_eater_new_segment_icon.png",
+      "compat64": "icons/compat_64x64/status_eater_new_segment_icon.png",
+      "size": [
+        128,
+        128
+      ],
+      "compatSize": [
+        64,
+        64
+      ],
+      "numbersDrawnByGame": true
+    },
+    "brain_confusion": {
+      "action": "add",
+      "group": "Brain of Cthulhu",
+      "meaning": "精神错乱",
+      "master128": "icons/custom_status/status_brain_confusion_icon.png",
+      "compat64": "icons/compat_64x64/status_brain_confusion_icon.png",
+      "size": [
+        128,
+        128
+      ],
+      "compatSize": [
+        64,
+        64
+      ],
+      "numbersDrawnByGame": true
+    },
+    "brain_buffer_pulse": {
+      "action": "add",
+      "group": "Brain of Cthulhu",
+      "meaning": "克脑缓冲",
+      "master128": "icons/custom_status/status_brain_buffer_pulse_icon.png",
+      "compat64": "icons/compat_64x64/status_brain_buffer_pulse_icon.png",
+      "size": [
+        128,
+        128
+      ],
+      "compatSize": [
+        64,
+        64
+      ],
+      "numbersDrawnByGame": true
+    },
+    "brain_eye_phase": {
+      "action": "add",
+      "group": "Brain of Cthulhu",
+      "meaning": "飞眼阶段状态",
+      "master128": "icons/custom_status/status_brain_eye_phase_icon.png",
+      "compat64": "icons/compat_64x64/status_brain_eye_phase_icon.png",
+      "size": [
+        128,
+        128
+      ],
+      "compatSize": [
+        64,
+        64
+      ],
+      "numbersDrawnByGame": true
+    },
+    "wall_crimson_ichor": {
+      "action": "add",
+      "group": "Wall of Flesh",
+      "meaning": "猩红·灵液雨",
+      "master128": "icons/custom_status/status_wall_crimson_ichor_icon.png",
+      "compat64": "icons/compat_64x64/status_wall_crimson_ichor_icon.png",
+      "size": [
+        128,
+        128
+      ],
+      "compatSize": [
+        64,
+        64
+      ],
+      "numbersDrawnByGame": true
+    },
+    "wall_corruption_flame": {
+      "action": "add",
+      "group": "Wall of Flesh",
+      "meaning": "腐化·诅咒焰",
+      "master128": "icons/custom_status/status_wall_corruption_flame_icon.png",
+      "compat64": "icons/compat_64x64/status_wall_corruption_flame_icon.png",
+      "size": [
+        128,
+        128
+      ],
+      "compatSize": [
+        64,
+        64
+      ],
+      "numbersDrawnByGame": true
+    },
+    "wall_eye_closed": {
+      "action": "add",
+      "group": "Wall of Flesh",
+      "meaning": "眼睛闭合",
+      "master128": "icons/custom_status/status_wall_eye_closed_icon.png",
+      "compat64": "icons/compat_64x64/status_wall_eye_closed_icon.png",
+      "size": [
+        128,
+        128
+      ],
+      "compatSize": [
+        64,
+        64
+      ],
+      "numbersDrawnByGame": true
+    },
+    "wall_eye_permanent_break": {
+      "action": "add",
+      "group": "Wall of Flesh",
+      "meaning": "眼睛永久破坏",
+      "master128": "icons/custom_status/status_wall_eye_permanent_break_icon.png",
+      "compat64": "icons/compat_64x64/status_wall_eye_permanent_break_icon.png",
+      "size": [
+        128,
+        128
+      ],
+      "compatSize": [
+        64,
+        64
+      ],
+      "numbersDrawnByGame": true
+    },
+    "wall_phase_rage": {
+      "action": "add",
+      "group": "Wall of Flesh",
+      "meaning": "贴脸阶段",
+      "master128": "icons/custom_status/status_wall_phase_rage_icon.png",
+      "compat64": "icons/compat_64x64/status_wall_phase_rage_icon.png",
+      "size": [
+        128,
+        128
+      ],
+      "compatSize": [
+        64,
+        64
+      ],
+      "numbersDrawnByGame": true
+    },
+    "wall_hungry_guard": {
+      "action": "add",
+      "group": "Wall of Flesh",
+      "meaning": "饿鬼护壁",
+      "master128": "icons/custom_status/status_wall_hungry_guard_icon.png",
+      "compat64": "icons/compat_64x64/status_wall_hungry_guard_icon.png",
+      "size": [
+        128,
+        128
+      ],
+      "compatSize": [
+        64,
+        64
+      ],
+      "numbersDrawnByGame": true
+    },
+    "wall_mouth_charge": {
+      "action": "add",
+      "group": "Wall of Flesh",
+      "meaning": "巨口蓄势",
+      "master128": "icons/custom_status/status_wall_mouth_charge_icon.png",
+      "compat64": "icons/compat_64x64/status_wall_mouth_charge_icon.png",
+      "size": [
+        128,
+        128
+      ],
+      "compatSize": [
+        64,
+        64
+      ],
+      "numbersDrawnByGame": true
+    },
+    "wall_hell_breath": {
+      "action": "add",
+      "group": "Wall of Flesh",
+      "meaning": "地狱吐息",
+      "master128": "icons/custom_status/status_wall_hell_breath_icon.png",
+      "compat64": "icons/compat_64x64/status_wall_hell_breath_icon.png",
+      "size": [
+        128,
+        128
+      ],
+      "compatSize": [
+        64,
+        64
+      ],
+      "numbersDrawnByGame": true
+    },
+    "wall_eye_deathray": {
+      "action": "add",
+      "group": "Wall of Flesh",
+      "meaning": "聚焦死光",
+      "master128": "icons/custom_status/status_wall_eye_deathray_icon.png",
+      "compat64": "icons/compat_64x64/status_wall_eye_deathray_icon.png",
+      "size": [
+        128,
+        128
+      ],
+      "compatSize": [
+        64,
+        64
+      ],
+      "numbersDrawnByGame": true
+    }
+  },
+  "preservedNativeIcons": [
+    "Strength",
+    "TemporaryStrength",
+    "Vulnerable",
+    "Weak",
+    "Frail",
+    "Block",
+    "Burn",
+    "Poison",
+    "Buffer",
+    "Minion"
+  ],
+  "schemaVersion": "0.5.0"
+}

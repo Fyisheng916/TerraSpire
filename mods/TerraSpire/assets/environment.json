@@ -1,0 +1,197 @@
+{
+  "schemaVersion": "0.4.0",
+  "biome": "meadow_wind",
+  "encounter": "N5_Meadow",
+  "baseBackground": "wind_bg.png",
+  "baseResolution": [
+    1920,
+    1080
+  ],
+  "windDirections": {
+    "tailwind": {
+      "sign": 1,
+      "label": "顺风（玩家 → 敌人，从左向右）",
+      "shaderUvVelocityDir": -1
+    },
+    "headwind": {
+      "sign": -1,
+      "label": "逆风（敌人 → 玩家，从右向左）",
+      "shaderUvVelocityDir": 1
+    }
+  },
+  "transitionTiming": {
+    "decelSec": 0.35,
+    "calmPauseSec": 0.08,
+    "accelSec": 0.35,
+    "totalSec": 0.78,
+    "interruptPolicy": "takeover_from_current_velocity",
+    "rulesUpdateTiming": "immediate_on_turn_change_no_input_delay"
+  },
+  "wispTextures": {
+    "singleLayerOption": {
+      "file": "environment/wind_wisps_tile.png",
+      "size": [
+        1024,
+        512
+      ],
+      "seamlessHorizontal": true,
+      "recommendedOpacity": 0.42,
+      "uvSpeedPerSec": 0.22
+    },
+    "dualParallaxRecommended": [
+      {
+        "layer": "far",
+        "file": "environment/wind_wisps_far_tile.png",
+        "size": [
+          1024,
+          512
+        ],
+        "seamlessHorizontal": true,
+        "recommendedOpacity": 0.34,
+        "uvSpeedPerSec": 0.14,
+        "yRangeNorm": [
+          0.06,
+          0.56
+        ]
+      },
+      {
+        "layer": "mid",
+        "file": "environment/wind_wisps_mid_tile.png",
+        "size": [
+          1024,
+          512
+        ],
+        "seamlessHorizontal": true,
+        "recommendedOpacity": 0.48,
+        "uvSpeedPerSec": 0.28,
+        "yRangeNorm": [
+          0.12,
+          0.72
+        ]
+      }
+    ]
+  },
+  "particles": {
+    "atlasFile": "environment/meadow_particles_2x2.png",
+    "atlasSize": [
+      512,
+      512
+    ],
+    "grid": [
+      2,
+      2
+    ],
+    "cellSize": [
+      256,
+      256
+    ],
+    "safeMarginPx": 24,
+    "items": [
+      {
+        "id": "grass_blade",
+        "name": "细小草屑",
+        "cell": [
+          0,
+          0
+        ],
+        "uvRect": [
+          0.0,
+          0.0,
+          0.5,
+          0.5
+        ],
+        "individualFile": "environment/particles/particle_grass_blade.png",
+        "weight": 0.24,
+        "scaleRange": [
+          0.1,
+          0.2
+        ]
+      },
+      {
+        "id": "dandelion_fluff",
+        "name": "蒲公英白絮",
+        "cell": [
+          1,
+          0
+        ],
+        "uvRect": [
+          0.5,
+          0.0,
+          0.5,
+          0.5
+        ],
+        "individualFile": "environment/particles/particle_dandelion_fluff.png",
+        "weight": 0.38,
+        "scaleRange": [
+          0.12,
+          0.24
+        ]
+      },
+      {
+        "id": "light_mote",
+        "name": "柔和光尘",
+        "cell": [
+          0,
+          1
+        ],
+        "uvRect": [
+          0.0,
+          0.5,
+          0.5,
+          0.5
+        ],
+        "individualFile": "environment/particles/particle_light_mote.png",
+        "weight": 0.22,
+        "scaleRange": [
+          0.08,
+          0.17
+        ]
+      },
+      {
+        "id": "yellow_petal",
+        "name": "浅黄小花瓣",
+        "cell": [
+          1,
+          1
+        ],
+        "uvRect": [
+          0.5,
+          0.5,
+          0.5,
+          0.5
+        ],
+        "individualFile": "environment/particles/particle_yellow_petal.png",
+        "weight": 0.16,
+        "scaleRange": [
+          0.08,
+          0.15
+        ]
+      }
+    ],
+    "continuityRule": "existing_airborne_particles_smoothly_reverse_velocity_never_respawn_pop"
+  },
+  "optionalLayers": {
+    "swayMask": {
+      "file": "environment/meadow_sway_mask.png",
+      "size": [
+        1920,
+        1080
+      ],
+      "channels": {
+        "R": "canopy_pine_sway",
+        "G": "midground_grass_tufts_excluding_stones",
+        "B": "foreground_corner_blades"
+      },
+      "note": "石板地面权重为0，严禁对整张背景做全局摇摆"
+    },
+    "foregroundGrassOverlay": {
+      "file": "environment/meadow_fg_grass_overlay.png",
+      "size": [
+        1920,
+        1080
+      ],
+      "zOrder": "above_floor_below_cards_and_ui",
+      "note": "仅覆盖左下与右下暗影草叶边缘，不遮挡角色、怪物、手牌与意图"
+    }
+  }
+}
