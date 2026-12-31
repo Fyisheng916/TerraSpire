@@ -76,7 +76,7 @@ public sealed class QueenStinger : EncounterCard
         "失去2点生命。回合结束时若仍在手牌中，获得1层蜂毒。",
         CardType.Status, TargetType.Self) { }
 
-    public override IEnumerable<CardKeyword> CanonicalKeywords => [CardKeyword.Exhaust];
+    public override IEnumerable<CardKeyword> CanonicalKeywords => [CardKeyword.Ethereal, CardKeyword.Exhaust];
     protected override IEnumerable<IHoverTip> ExtraHoverTips => [HoverTipFactory.FromPower<BeeVenomPower>()];
     public override bool HasTurnEndInHandEffect => true;
 

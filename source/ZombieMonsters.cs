@@ -206,17 +206,19 @@ public sealed class Drippler:FieldEnemy
         Special("SPLIT","分裂",async _=>{
             _pending=false;_split=true;
             var eye=(DemonEye)ModelDb.Monster<DemonEye>().ToMutable();eye.Start=1;eye.PositionIndex=2;
-            var spawned=await CreatureCmd.Add(eye,CombatState);
-            if(SplitOrigin is {} origin&&spawned.GetCreatureNode() is {} n)
-            {
-                var end=n.GlobalPosition;
-                if(Creature.GetCreatureNode() is {} owner)
-                    end.X=owner.GlobalPosition.X+(SplitRight?1:-1)*Math.Abs(end.X-owner.GlobalPosition.X);
-                n.GlobalPosition+=origin-FieldFx.Center(n);
-                n.CreateTween().TweenProperty(n,"global_position",end,.36).SetTrans(Godot.Tween.TransitionType.Cubic).SetEase(Godot.Tween.EaseType.Out);
-            }
-            SplitOrigin=null;
+            try{await CreatureCmd.Add(eye,CombatState);}
+            finally{SplitOrigin=null;}
         },new UnknownIntent())];
+    // Start on node insertion, before CreatureCmd.Add waits for the eye's Airborne buff.
+    internal void LaunchEye(MegaCrit.Sts2.Core.Nodes.Combat.NCreature eye)
+    {
+        if(SplitOrigin is not {} origin)return;
+        var end=eye.Position;
+        if(Creature.GetCreatureNode() is {} owner)
+            end.X=owner.Position.X+(SplitRight?1:-1)*Math.Abs(end.X-owner.Position.X);
+        eye.GlobalPosition+=origin-FieldFx.Center(eye);
+        eye.CreateTween().TweenProperty(eye,"position",end,.36).SetTrans(Godot.Tween.TransitionType.Cubic).SetEase(Godot.Tween.EaseType.Out);
+    }
     protected override Task BeforeAction(string id,IReadOnlyList<Creature> targets)
     {_actedRound=CombatState.RoundNumber;return Task.CompletedTask;}
     public override Task AfterSideTurnStart(CombatSide side,IReadOnlyList<Creature> participants,ICombatState state)

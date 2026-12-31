@@ -113,8 +113,8 @@ public sealed class ManEater:FieldEnemy
         :ShellBlock;
     public override string TraitName=>"伺机捕食";
     public override string TraitText=>_charge>=12
-        ?TLoc.Format($"你的回合开始时获得{DisplayedShellBlock}点格挡。吞噬已锁定，施加3层紧缠并在回合结束后失去12点力量。")
-        :TLoc.Format($"你的回合开始时获得{DisplayedShellBlock}点格挡。若本轮未失去生命，行动后获得6点力量；失去生命时清除蓄力。累积12点力量后锁定吞噬。");
+        ?TLoc.Format($"你的回合开始时获得{DisplayedShellBlock}点格挡。吞噬已锁定，将施加3层紧缠，回合结束后失去12点力量。")
+        :TLoc.Format($"你的回合开始时获得{DisplayedShellBlock}点格挡。本轮未失去生命则在行动后获得6点力量，失去生命则清空蓄力。攒满12点力量后锁定吞噬。");
     public override string VisualLoopState=>_charge>=12?"devour_idle":_charge>0?"charge_idle":"idle";
     protected override int MoveIndex=>_charge/6;
     protected override Move[] Moves()=>[Hit("BITE","藤蔓猛咬",D(11,12)),Hit("CHARGE","蓄力撕咬",D(11,12)),

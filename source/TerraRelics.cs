@@ -36,12 +36,16 @@ public abstract class TerraRelic : CustomRelicModel
     protected TerraRelic() : base(autoAdd: true)
     {
         TLoc.Put("relics", Id.Entry + ".title", NameZh);
-        TLoc.Put("relics", Id.Entry + ".description", DescZh);
+        if (ClassicDescZh is { } classic)
+            EliteRelicRules.Register(Id.Entry + ".description", DescZh, classic);
+        else
+            TLoc.Put("relics", Id.Entry + ".description", DescZh);
         TLoc.Put("relics", Id.Entry + ".flavor", FlavorZh);
     }
 
     protected abstract string NameZh { get; }
     protected abstract string DescZh { get; }
+    protected virtual string? ClassicDescZh => null;
     protected abstract string FlavorZh { get; }
     internal abstract string ArtKey { get; }
 }
@@ -248,7 +252,7 @@ public sealed class MagicCuffs : TerraRelic
     private bool _triggeredThisRound;
     private bool _pendingEnergy;
     protected override string NameZh => "魔法手铐";
-    protected override string DescZh => "每轮首次受到来自敌人的未被格挡攻击伤害时，下回合开始时获得1点能量。";
+    protected override string DescZh => "每轮首次受到未被格挡的敌方攻击伤害后，下回合开始时获得1点能量。";
     protected override string FlavorZh => "“疼痛化作魔力，在金属镣铐间奔涌。”";
     internal override string ArtKey => "magic_cuffs";
     public override RelicRarity Rarity => RelicRarity.Uncommon;
@@ -301,18 +305,73 @@ public sealed class MagicCuffs : TerraRelic
 
 // ======================== RARE RELICS (4 — INCLUDING 3 ELITE TREASURE BAGS) ========================
 
+// A single choice belongs to the run. Menu changes cannot switch rules mid-fight,
+// reinterpret a saved counter, or change an existing run when it is continued.
+[HarmonyPatch]
+internal static class EliteRelicRules
+{
+    private static bool? _runChoice;
+    private static readonly Dictionary<string, (string Modern, string Classic)> Descriptions = new();
+    internal static bool Classic => _runChoice ?? TerraConfig.ClassicEliteRelics;
+
+    internal static void Register(string key, string modern, string classic)
+    {
+        Descriptions[key] = (modern, classic);
+        TLoc.Put("relics", key, Classic ? classic : modern);
+    }
+
+    internal static void Refresh()
+    {
+        foreach (var (key, text) in Descriptions)
+            TLoc.Put("relics", key, Classic ? text.Classic : text.Modern);
+    }
+
+    [HarmonyPrefix, HarmonyPatch(typeof(RunManager), nameof(RunManager.SetUpNewSingleplayer))]
+    private static void ChooseForNewRun(RunState state)
+    {
+        if (state.Players.Count != 1 || !TerraConfig.ClassicEliteRelics) return;
+        var player = state.Players[0];
+        var journey = Journey.Read(player);
+        journey.ClassicEliteRelics = true;
+        journey.Save(player);
+    }
+
+    // All run types, including saves and replays, enter here with the players restored.
+    [HarmonyPostfix, HarmonyPatch(typeof(RunManager), "InitializeShared")]
+    private static void EnterRun(RunManager __instance)
+    {
+        var state = __instance.DebugOnlyGetState();
+        _runChoice = HostRules.For(state)?.ClassicEliteRelics
+            ?? (state?.Players.Count == 1 && Journey.Read(state.Players[0]).ClassicEliteRelics);
+        Refresh();
+        if (state == null) return;
+        foreach (var player in state.Players)
+            player.GetRelic<BrainOfConfusion>()?.RefreshIndicator();
+    }
+
+    [HarmonyPostfix, HarmonyPatch(typeof(RunManager), nameof(RunManager.CleanUp))]
+    private static void LeaveRun()
+    {
+        _runChoice = null;
+        Refresh();
+    }
+}
+
 public sealed class WormScarf : TerraRelic
 {
     protected override string NameZh => "蠕虫围巾";
-    protected override string DescZh => "当你即将受到5点或以下的未被格挡攻击伤害时，将其降低为1点。";
-    protected override string FlavorZh => "“来自腐化之地的厚实围巾，能卸去一切细碎的咬击。”";
+    protected override string ClassicDescZh => "不超过5点的未格挡攻击伤害降至1点。";
+    protected override string DescZh => "战斗开始时，获得3层【围巾】。";
+    protected override string FlavorZh => "“它似乎还在蠕动……”";
     internal override string ArtKey => "worm_scarf";
     public override RelicRarity Rarity => RelicRarity.Rare;
+    protected override IEnumerable<IHoverTip> ExtraHoverTips =>
+        EliteRelicRules.Classic ? [] : [HoverTipFactory.FromPower<ScarfPower>()];
 
     public override decimal ModifyHpLostAfterOsty(Creature target, decimal amount, ValueProp props,
         Creature? dealer, CardModel? cardSource, DamagePreviewTiming timing)
     {
-        if (target != Owner.Creature || !props.IsPoweredAttack()) return amount;
+        if (!EliteRelicRules.Classic || target != Owner.Creature || !props.IsPoweredAttack()) return amount;
         if (amount > 1m && amount <= 5m) return 1m;
         return amount;
     }
@@ -321,6 +380,22 @@ public sealed class WormScarf : TerraRelic
     {
         Flash();
         return Task.CompletedTask;
+    }
+
+    public override Task BeforeCombatStart() =>
+        EliteRelicRules.Classic ? Task.CompletedTask : Restore(new ThrowingPlayerChoiceContext(), ScarfPower.MaxLayers);
+
+    // The relic restores even a fully depleted scarf whose power has been removed.
+    public override Task AfterPlayerTurnStart(PlayerChoiceContext context, Player player) =>
+        !EliteRelicRules.Classic && player == Owner ? Restore(context, 1) : Task.CompletedTask;
+
+    private async Task Restore(PlayerChoiceContext context, int amount)
+    {
+        var owner = Owner.Creature;
+        int gain = Math.Min(amount, ScarfPower.MaxLayers - owner.GetPowerAmount<ScarfPower>());
+        if (!owner.IsAlive || gain <= 0) return;
+        Flash();
+        await PowerCmd.Apply<ScarfPower>(context, owner, gain, owner, null);
     }
 }
 
@@ -348,7 +423,8 @@ internal static class WormScarfTungstenOrderPatch
     {
         modifiers = null!;
         var player = target.Player;
-        if (!phases.HasFlag(HpLossHookPhase.AfterOsty) || player == null)
+        if (!EliteRelicRules.Classic || !props.IsPoweredAttack() ||
+            !phases.HasFlag(HpLossHookPhase.AfterOsty) || player == null)
             return true;
 
         var relics = player.Relics;
@@ -424,16 +500,33 @@ internal static class WormScarfTungstenOrderPatch
 
 public sealed class BrainOfConfusion : TerraRelic
 {
+    private const int Threshold = 5;
+    private int _hits;
     private int _turnCounter;
+    private BufferPower? _grantedBuffer;
+    private int _olderLayers;
+    private int _beforeDamage;
+
     protected override string NameZh => "混乱之脑";
-    protected override string DescZh => "每经过6个回合，获得1层无实体。";
-    protected override string FlavorZh => "“在猩红幻象闪烁的一瞬，现实从你指缝间滑过。”";
+    protected override string ClassicDescZh => "每6回合获得1层无实体。";
+    protected override string DescZh => "每累计受到5次未格挡的敌方攻击伤害，获得1层缓冲。该层缓冲抵消伤害时，获得1层【幻象暴击】。";
+    protected override string FlavorZh => "“你所击中的，真的是我吗？”";
     internal override string ArtKey => "brain_of_confusion";
     public override RelicRarity Rarity => RelicRarity.Rare;
     public override bool ShowCounter => true;
-    public override int DisplayAmount => TurnCounter;
-    protected override IEnumerable<IHoverTip> ExtraHoverTips => [HoverTipFactory.FromPower<IntangiblePower>()];
+    public override int DisplayAmount => EliteRelicRules.Classic ? TurnCounter : HitCounter;
+    protected override IEnumerable<IHoverTip> ExtraHoverTips =>
+        EliteRelicRules.Classic ? [HoverTipFactory.FromPower<IntangiblePower>()] :
+        [HoverTipFactory.FromPower<BufferPower>(), HoverTipFactory.FromPower<PhantomCriticalPower>()];
 
+    internal void RefreshIndicator()
+    {
+        bool ready = EliteRelicRules.Classic ? TurnCounter == 5 : HitCounter == Threshold - 1;
+        Status = ready ? RelicStatus.Active : RelicStatus.Normal;
+        InvokeDisplayAmountChanged();
+    }
+
+    // Both save keys stay independent, including in saves created before the rework.
     [SavedProperty]
     public int TurnCounter
     {
@@ -442,38 +535,106 @@ public sealed class BrainOfConfusion : TerraRelic
         {
             AssertMutable();
             _turnCounter = value;
-            Status = _turnCounter == 5 ? RelicStatus.Active : RelicStatus.Normal;
-            InvokeDisplayAmountChanged();
+            RefreshIndicator();
         }
     }
 
-    public override async Task AfterPlayerTurnStart(PlayerChoiceContext choiceContext, Player player)
+    public override async Task AfterPlayerTurnStart(PlayerChoiceContext context, Player player)
     {
-        if (player != Owner || !Owner.Creature.IsAlive) return;
-        TurnCounter++;
-        if (TurnCounter >= 6)
+        if (!EliteRelicRules.Classic || player != Owner || !Owner.Creature.IsAlive) return;
+        TurnCounter = (TurnCounter + 1) % 6;
+        if (TurnCounter != 0) return;
+        Flash();
+        await PowerCmd.Apply<IntangiblePower>(context, Owner.Creature, 1m, Owner.Creature, null);
+    }
+
+    [SavedProperty]
+    public int HitCounter
+    {
+        get => _hits;
+        set
         {
-            TurnCounter = 0;
-            Flash();
-            await PowerCmd.Apply<IntangiblePower>(choiceContext, Owner.Creature, 1m, Owner.Creature, null);
+            AssertMutable();
+            _hits = value;
+            RefreshIndicator();
         }
+    }
+
+    public override Task BeforeDamageReceived(PlayerChoiceContext context, Creature target, decimal amount,
+        ValueProp props, Creature? dealer, CardModel? source)
+    {
+        if (EliteRelicRules.Classic || target != Owner.Creature) return Task.CompletedTask;
+        // Native Buffer merges sources. Consume in acquisition order and follow only
+        // this instance so a dispelled or expired stack cannot tag a later Buffer.
+        if (_grantedBuffer != target.GetPower<BufferPower>()) _grantedBuffer = null;
+        _beforeDamage = _grantedBuffer?.Amount ?? 0;
+        return Task.CompletedTask;
+    }
+
+    public override async Task AfterDamageReceived(PlayerChoiceContext context, Creature target, DamageResult result,
+        ValueProp props, Creature? dealer, CardModel? source)
+    {
+        if (EliteRelicRules.Classic || target != Owner.Creature || !target.IsAlive || CombatManager.Instance.IsOverOrEnding) return;
+        if (_grantedBuffer != null && _beforeDamage > _grantedBuffer.Amount)
+        {
+            _beforeDamage = 0;
+            if (_olderLayers > 0)
+            {
+                _olderLayers--;
+                return;
+            }
+            _grantedBuffer = null;
+            Flash();
+            await PowerCmd.Apply<PhantomCriticalPower>(context, target, 1, target, null);
+            return;
+        }
+
+        if (dealer?.Side != CombatSide.Enemy || !props.IsPoweredAttack() || result.UnblockedDamage <= 0) return;
+        HitCounter = (HitCounter + 1) % Threshold;
+        if (HitCounter != 0) return;
+
+        Flash();
+        _olderLayers = target.GetPowerAmount<BufferPower>();
+        await PowerCmd.Apply<BufferPower>(context, target, 1, target, null);
+        var buffer = target.GetPower<BufferPower>();
+        _grantedBuffer = buffer?.Amount > _olderLayers ? buffer : null;
+    }
+
+    public override Task AfterCombatEnd(CombatRoom room)
+    {
+        _grantedBuffer = null;
+        _beforeDamage = _olderLayers = 0;
+        return Task.CompletedTask;
     }
 }
 
 public sealed class HivePack : TerraRelic
 {
     protected override string NameZh => "蜂巢背包";
-    protected override string DescZh => "每场战斗开始时，获得1层缓冲。";
-    protected override string FlavorZh => "“厚实的蜜蜡与嗡鸣的蜂群在身周筑起护壁，替你挡下第一记致命冲击。”";
+    protected override string ClassicDescZh => "战斗开始时，获得1层缓冲。";
+    protected override string DescZh => "每打出1张技能牌，获得1层【蜂群】。";
+    protected override string FlavorZh => "“背包里传来阵阵嗡鸣。它们在等你的信号。”";
     internal override string ArtKey => "hive_pack";
     public override RelicRarity Rarity => RelicRarity.Rare;
-    protected override IEnumerable<IHoverTip> ExtraHoverTips => [HoverTipFactory.FromPower<BufferPower>()];
+    protected override IEnumerable<IHoverTip> ExtraHoverTips =>
+        EliteRelicRules.Classic ? [HoverTipFactory.FromPower<BufferPower>()] :
+        [HoverTipFactory.FromPower<BeeSwarmPower>(), HoverTipFactory.FromPower<BeeVenomPower>()];
 
     public override async Task BeforeCombatStart()
     {
-        if (!Owner.Creature.IsAlive) return;
+        if (!EliteRelicRules.Classic || !Owner.Creature.IsAlive) return;
         Flash();
         await PowerCmd.Apply<BufferPower>(new ThrowingPlayerChoiceContext(), Owner.Creature, 1m, Owner.Creature, null);
+    }
+
+    public override async Task AfterCardPlayed(PlayerChoiceContext context, CardPlay play)
+    {
+        if (EliteRelicRules.Classic) return;
+        var owner = Owner.Creature;
+        if (play.Card.Owner != Owner || play.Card.Type != CardType.Skill || !owner.IsAlive ||
+            CombatManager.Instance.IsOverOrEnding || owner.GetPowerAmount<BeeSwarmPower>() >= BeeSwarmPower.MaxLayers) return;
+        Flash();
+        await PowerCmd.Apply<BeeSwarmPower>(context, owner, 1, owner, null);
     }
 }
 
@@ -611,7 +772,7 @@ public sealed class SelfGrowth : CustomEnchantmentModel
     public SelfGrowth()
     {
         TLoc.Put("enchantments", Id.Entry + ".title", "自生长");
-        TLoc.Put("enchantments", Id.Entry + ".description", "该牌的伤害或格挡永久+{Amount}。你每升级牌组中的1张牌，该加成永久+1。");
+        TLoc.Put("enchantments", Id.Entry + ".description", "此牌的伤害或格挡永久+{Amount}。每升级一张牌组中的牌，加成再永久+1。");
     }
 
     public override bool ShowAmount => true;
@@ -628,7 +789,7 @@ public sealed class SelfGrowth : CustomEnchantmentModel
 public sealed class Pwnhammer : TerraRelic
 {
     protected override string NameZh => "神锤";
-    protected override string DescZh => "拾取时，选择牌组中至多2张牌升级。每当你在休息处锻造时，可以额外选择1张牌升级。";
+    protected override string DescZh => "拾取时，升级牌组中至多2张牌。在休息处锻造时，可额外升级1张牌。";
     protected override string FlavorZh => "“击碎祭坛的圣锤，每一次落锤都能淬炼双倍锋芒。”";
     internal override string ArtKey => "pwnhammer";
     public override RelicRarity Rarity => RelicRarity.Rare;
@@ -750,6 +911,11 @@ internal static class TerraRelicImagePatch
     }
 
     internal static Texture2D LoadIcon(TerraRelic relic) => LoadMipmapped(Path.Combine("relics", relic.ArtKey + ".png"));
+    internal static Texture2D LoadBigIcon(TerraRelic relic)
+    {
+        string bigRel = Path.Combine("relics", "big", relic.ArtKey + ".png");
+        return File.Exists(Path.Combine(Entry.Directory, "assets", bigRel)) ? LoadMipmapped(bigRel) : LoadIcon(relic);
+    }
     internal static Texture2D LoadOutline(TerraRelic relic) => LoadMipmapped(Path.Combine("relics", relic.ArtKey + "_outline.png"));
     internal static Texture2D LoadEnchantIcon(string file) => LoadMipmapped(Path.Combine("icons", file));
 
@@ -776,7 +942,7 @@ internal static class TerraRelicImagePatch
     private static bool GetBigIcon(RelicModel __instance, ref Texture2D __result)
     {
         if (__instance is not TerraRelic tr) return true;
-        __result = LoadIcon(tr);
+        __result = LoadBigIcon(tr);
         return false;
     }
 }
@@ -791,13 +957,13 @@ internal static class TerraNRelicReloadPatch
     {
         if (!__instance.IsNodeReady()) return;
         if (ModelField?.GetValue(__instance) is not TerraRelic tr) return;
-        var iconTex = TerraRelicImagePatch.LoadIcon(tr);
+        bool isLarge = SizeField?.GetValue(__instance) is NRelic.IconSize sz && sz == NRelic.IconSize.Large;
+        var iconTex = isLarge ? TerraRelicImagePatch.LoadBigIcon(tr) : TerraRelicImagePatch.LoadIcon(tr);
         if (__instance.Icon != null)
         {
             __instance.Icon.Texture = iconTex;
             __instance.Icon.TextureFilter = CanvasItem.TextureFilterEnum.LinearWithMipmaps;
         }
-        bool isLarge = SizeField?.GetValue(__instance) is NRelic.IconSize sz && sz == NRelic.IconSize.Large;
         if (__instance.Outline != null)
         {
             __instance.Outline.Visible = !isLarge;
@@ -897,23 +1063,14 @@ internal static class TerraEliteTreasureBagPatch
         // Wall of Flesh drops an exclusive 2-pick-1 Boss Relic LinkedRewardSet (Pwnhammer vs DemonHeart)
         if (cr.Encounter is WallEncounter)
         {
-            var wallPlayer = __instance.Player;
-            var pwn = ModelDb.Relic<Pwnhammer>();
-            var heart = ModelDb.Relic<DemonHeart>();
-            var bossOptions = new List<Reward>();
-            if (!wallPlayer.Relics.Any(r => r.Id == pwn.Id))
-                bossOptions.Add(new RelicReward(pwn.ToMutable(), wallPlayer));
-            if (!wallPlayer.Relics.Any(r => r.Id == heart.Id))
-                bossOptions.Add(new RelicReward(heart.ToMutable(), wallPlayer));
-            if (bossOptions.Count > 0)
-            {
-                Reward bossRelicReward = bossOptions.Count >= 2
-                    ? TerraLinkedRewardSetSyncPatch.Create(bossOptions, wallPlayer)
-                    : bossOptions[0];
-                int insertAt = __instance.Rewards.FindIndex(r => r is GoldReward);
-                insertAt = insertAt >= 0 ? insertAt + 1 : 0;
-                __instance.Rewards.Insert(insertAt, bossRelicReward);
-            }
+            var owner = __instance.Player;
+            if (WallRelicChoice.Claimed(owner) || __instance.Rewards.Any(WallRelicChoice.ContainsChoice)) return;
+            var choice = TerraLinkedRewardSetSyncPatch.Create([
+                new RelicReward(ModelDb.Relic<Pwnhammer>().ToMutable(), owner),
+                new RelicReward(ModelDb.Relic<DemonHeart>().ToMutable(), owner)
+            ], owner);
+            int insertAt = __instance.Rewards.FindIndex(r => r is GoldReward) + 1;
+            __instance.Rewards.Insert(insertAt, choice);
             return;
         }
         RelicModel? signature = cr.Encounter switch
@@ -940,13 +1097,69 @@ internal static class TerraEliteTreasureBagPatch
     }
 }
 
+// A reward screen can be rebuilt or a second click can arrive while the
+// hammer's card picker is open. The choice belongs to the player, not the UI.
+// In v0.115 even a failed OnSelect removes a child. Reject stale input before that.
+[HarmonyPatch(typeof(Reward), nameof(Reward.SelectUnsynchronized))]
+internal static class WallRelicChoice
+{
+    private sealed class Pending { internal int Active; }
+    private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<Player, Pending> InFlight = new();
+
+    private static bool OwnsEither(Player player) => player.Relics.Any(r => r is Pwnhammer or DemonHeart);
+    internal static bool Claimed(Player player) => OwnsEither(player) || Journey.Read(player).WallRelicClaimed;
+
+    internal static bool IsOption(Reward reward) => reward is RelicReward { Relic: Pwnhammer or DemonHeart };
+    internal static bool ContainsChoice(Reward reward) => IsOption(reward) ||
+        reward is LinkedRewardSet pair && pair.Rewards.Any(IsOption);
+
+    private static bool Prefix(Reward __instance, ref Task<bool> __result, out Pending? __state)
+    {
+        __state = null;
+        if (!IsOption(__instance)) return true;
+        var player = __instance.Player;
+        var pending = InFlight.GetValue(player, static _ => new Pending());
+        if (Claimed(player) || Interlocked.CompareExchange(ref pending.Active, 1, 0) != 0)
+        {
+            __result = Task.FromResult(false);
+            return false;
+        }
+        __state = pending;
+        return true;
+    }
+
+    private static void Postfix(Reward __instance, ref Task<bool> __result, Pending? __state)
+    {
+        if (__state != null) __result = Finish(__result, __instance.Player, __state);
+    }
+
+    private static async Task<bool> Finish(Task<bool> selection, Player player, Pending pending)
+    {
+        try
+        {
+            bool taken = await selection;
+            if (taken)
+            {
+                var journey = Journey.Read(player);
+                journey.WallRelicClaimed = true;
+                journey.Save(player);
+            }
+            return taken;
+        }
+        finally
+        {
+            Volatile.Write(ref pending.Active, 0);
+        }
+    }
+}
+
 // Align 2-pick-1 LinkedRewardSet relic buttons to full NRewardButton width (402x86)
 // instead of shrinking them 20px narrower inside MarginContainer, while expanding
 // the dark grouping backdrop 10px outward on left/right for a uniform 10px border.
 // Also fixes the vanilla STS2 v0.115 signal-arity bug where NLinkedRewardSet.Reload
 // connected 0-arg Callable.From(GetReward) to 1-arg NRewardButton.RewardClaimed(button),
 // causing the linked reward box to linger on screen after claiming one option.
-[HarmonyPatch(typeof(MegaCrit.Sts2.Core.Nodes.Rewards.NLinkedRewardSet), "_Ready")]
+[HarmonyPatch(typeof(MegaCrit.Sts2.Core.Nodes.Rewards.NLinkedRewardSet), "Reload")]
 internal static class TerraLinkedRewardSetLayoutPatch
 {
     private static void Postfix(MegaCrit.Sts2.Core.Nodes.Rewards.NLinkedRewardSet __instance)
@@ -957,7 +1170,14 @@ internal static class TerraLinkedRewardSetLayoutPatch
 
     private static void ApplyFullWidthLayout(MegaCrit.Sts2.Core.Nodes.Rewards.NLinkedRewardSet node)
     {
-        if (!GodotObject.IsInstanceValid(node)) return;
+        if (!GodotObject.IsInstanceValid(node) || node.IsQueuedForDeletion()) return;
+        var pair = node.LinkedRewardSet;
+        if (pair.SuccessfullySelected || (WallRelicChoice.ContainsChoice(pair) && WallRelicChoice.Claimed(pair.Player)))
+        {
+            node.EmitSignal(MegaCrit.Sts2.Core.Nodes.Rewards.NLinkedRewardSet.SignalName.RewardClaimed, node);
+            node.QueueFree();
+            return;
+        }
 
         node.ClipContents = false;
         if (node.GetParent() is Control parentCtrl)
@@ -986,13 +1206,17 @@ internal static class TerraLinkedRewardSetLayoutPatch
                     }
                     if (child is MegaCrit.Sts2.Core.Nodes.Rewards.NRewardButton rbtn)
                     {
-                        // Inside NLinkedRewardSet, ONLY vanilla Reload() connects to inner rbtn.RewardClaimed
-                        // (using broken 0-arg Callable.From(GetReward)); disconnect it before attaching our 1-arg handler
-                        // so Godot logs zero ArgumentException arity errors!
-                        foreach (var conn in rbtn.GetSignalConnectionList(MegaCrit.Sts2.Core.Nodes.Rewards.NRewardButton.SignalName.RewardClaimed))
+                        // Remove only v0.115's zero-argument GetReward handler.
+                        // The C# signal bridge and any other mods' listeners must stay connected.
+                        var signal = MegaCrit.Sts2.Core.Nodes.Rewards.NRewardButton.SignalName.RewardClaimed;
+                        foreach (var conn in rbtn.GetSignalConnectionList(signal))
                         {
-                            if (conn.TryGetValue("callable", out var cbVar) && cbVar.VariantType == Variant.Type.Callable)
-                                rbtn.Disconnect(MegaCrit.Sts2.Core.Nodes.Rewards.NRewardButton.SignalName.RewardClaimed, cbVar.AsCallable());
+                            if (!conn.TryGetValue("callable", out var value) || value.VariantType != Variant.Type.Callable)
+                                continue;
+                            var callback = value.AsCallable();
+                            if (callback.Delegate is Action handler && ReferenceEquals(handler.Target, node) &&
+                                handler.Method.Name == "GetReward" && rbtn.IsConnected(signal, callback))
+                                rbtn.Disconnect(signal, callback);
                         }
                         rbtn.RewardClaimed += _ =>
                         {
@@ -1093,6 +1317,7 @@ internal static class TerraLinkedRewardSetSyncPatch
         if (reward?.ParentRewardSet is not LinkedRewardSet linked || !Claims.TryGetValue(linked, out var claim)) return true;
         __result = Task.FromResult(false);
         if (linked.SuccessfullySelected || Volatile.Read(ref claim.Started) != 0 ||
+            (WallRelicChoice.IsOption(reward) && WallRelicChoice.Claimed(reward.Player)) ||
             LocalPlayerProp?.GetValue(__instance) is not Player localPlayer) return false;
         var (setState, set) = GetTopSetState(__instance, localPlayer);
         if (setState == null || set == null) return false;

@@ -28,7 +28,7 @@ internal static class HdVfx
     {
         if(FieldFx.Effects.ContainsKey(key))return null;
         if(!Files.TryGetValue(key,out var file))return null;
-        var texture=Art.Texture(file);
+        var texture=key=="demon_scythe"&&MotionRig.Has(key)?HdArt.Texture(MotionRig.Proxy(key)):Art.Texture(file);
         var sprite=new Sprite2D
         {
             Name="TerraVfx_"+key,

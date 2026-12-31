@@ -15,82 +15,25 @@ internal static class HdMoves
         if(monster is WallOfFlesh&&id=="LASER"&&node!=null)
         {await HdArt.WallLaser(node,targets,()=>resolve(1));return;}
         // Cross-screen charge/swoop/ram animations (modular & 100% reversible via CrossScreenCharge.Enabled).
-        if(await CrossScreenCharge.TryPerform(monster,id,hits,targets,resolve))
+        // The queen uses her original single pass. One resolve(n) preserves multi-hit bookkeeping.
+        if(monster is QueenBee&&id=="DASH"&&await CrossScreenCharge.TryPerform(monster,id,hits,targets,resolve))return;
+        using var projection=MindFx.Create(monster,id,targets);
+        Action<float>? spell=projection==null?null:projection.Draw;
+        if(HdArt.Rig(visuals) is {} rig)rig.ActionId=id;
+        else if(await CrossScreenCharge.TryPerform(monster,id,hits,targets,resolve))
             return;
-        // Synchronized chain-wide Body volleys for Eater of Worlds (SALIVA_CHARGE, SPIT & ACID_SPIT)!
-        if(monster is EaterSegment bodySeg&&id is "SALIVA_CHARGE" or "SPIT" or "ACID_SPIT"&&node!=null)
-        {
-            if(bodySeg.SyncedActionRound==bodySeg.CombatState.RoundNumber)
-                return; // Already resolved simultaneously with Body 1 — 0ms instant skip!
-            static void PopIntent(NCreature bn)
-            {
-                var m=HarmonyLib.AccessTools.Method(typeof(NCreature),"PerformIntent")
-                    ?? HarmonyLib.AccessTools.Method(typeof(NCreature),"AnimHideIntent");
-                if(m==null)return;
-                var args=m.GetParameters().Select(p=>p.HasDefaultValue?p.DefaultValue:
-                    p.ParameterType.IsValueType?Activator.CreateInstance(p.ParameterType):null).ToArray();
-                if(m.Invoke(bn,args) is Task task)TaskHelper.RunSafely(task);
-            }
-            var bodies=bodySeg.ChainBodiesForSync(id);
-            foreach(var b in bodies)
-                if(b!=bodySeg&&b.Creature.GetCreatureNode() is {} bn)PopIntent(bn);
-            if(id=="SALIVA_CHARGE")
-            {
-                foreach(var b in bodies)
-                    if(b.Creature.GetCreatureNode() is {} bn&&FieldFx.Alive(bn))
-                    {
-                        HdArt.Once(bn.Visuals,"blood_equalize",b.VisualLoopState);
-                        FieldFx.On(b.Creature,"eater_blood_flow",.60f);
-                    }
-                await HdArt.Wait(node,.55);
-                if(!FieldFx.Alive(node)||MegaCrit.Sts2.Core.Combat.CombatManager.Instance?.IsInProgress!=true)return;
-                await resolve(0);
-                foreach(var b in bodies)
-                    if(b!=bodySeg&&b.Creature.IsAlive)await b.ExecuteSyncedChargeAsync();
-                return;
-            }
-            // SPIT: all bodies in chain pop intents & animate saliva together, launch orbs simultaneously,
-            // and resolve ALL bodies' damage & lifesteal TOGETHER the moment the orbs impact the player!
-            foreach(var b in bodies)
-                if(b.Creature.GetCreatureNode() is {} bn&&FieldFx.Alive(bn))
-                    HdArt.Once(bn.Visuals,"saliva",b.VisualLoopState);
-            await HdArt.Wait(node,15d/30d);
-            if(!FieldFx.Alive(node)||MegaCrit.Sts2.Core.Combat.CombatManager.Instance?.IsInProgress!=true)return;
-            var flights=new List<Task>();
-            for(int i=0;i<bodies.Count;i++)
-                if(bodies[i].Creature.GetCreatureNode() is {} bn&&FieldFx.Alive(bn))
-                {
-                    var from=FieldFx.Center(bn);
-                    foreach(var target in targets.Where(t=>t.IsAlive))
-                        if(target.GetCreatureNode() is {} tn&&FieldFx.Alive(tn))
-                            flights.Add(FieldFx.TravelAndWait(bn,from,FieldFx.Center(tn),"eater_vile_saliva",.32+i*.03));
-                }
-            if(flights.Count>0)await Task.WhenAll(flights);
-            if(!FieldFx.Alive(node)||MegaCrit.Sts2.Core.Combat.CombatManager.Instance?.IsInProgress!=true)return;
-            // Resolve damage sequentially so Block/Buffer/Thorns/death hooks never race concurrently.
-            await resolve(hits);
-            foreach(var b in bodies)
-                if(b!=bodySeg&&b.Creature.IsAlive&&!b.Head&&!b.Tail&&b.NextMove?.Id!="REST")
-                {
-                    if(id=="SPIT") await b.ExecuteSyncedSpitAsync(targets);
-                    else await b.ExecuteSyncedAcidSpitAsync(targets);
-                }
-            return;
-        }
         string? state=State(monster,id,hits);
         if(monster is FieldEnemy field)
         {
             var skill=field.AnimationKey(id);
-            if(await FieldTimeline.Move(field,skill,hits,targets,resolve))return;
+            if(await FieldTimeline.Move(field,skill,hits,targets,resolve,spell))return;
             if(HdArt.HasState(visuals,skill))state=skill;
             else if(hits==0)state=null;
         }
         if(state==null){await resolve(hits);return;}
-        if(monster is EaterSegment {Single:true}&&hits>0)state="single_attack";
         int[]? frames=monster is Skeletron&&id=="SPIN"?[6,9,12,15]:
             monster is Skeletron&&id=="SKULL"?[9,13,17]:
             monster is Skeletron&&id=="CURSE"?[9,15]:
-            monster is QueenBee&&id=="DASH"?(hits switch{<=1=>[14],2=>[14,28],3=>[14,24,35],4=>[14,21,28,35],_=>[14,21,28,35,42]}):
             monster is QueenBee&&id=="STING"?[14,22]:
             monster is WallEye&&id=="LASER"?(hits<=1?[11]:hits==2?[11,22]:[11,18,25]):
             monster is WallEye&&id=="DEATHRAY"?[20]:
@@ -98,8 +41,15 @@ internal static class HdMoves
             monster is WallOfFlesh&&id=="CLOSE_ROAR"?[12,20,28]:
             monster is Brain&&id=="TEAR"?[13,20,27]:
             monster is Creeper&&id=="DOUBLE"?[11,24]:
-            monster is EaterSegment&&id=="BITE"?[11,19]:
             monster is FieldEnemy?HdArt.Markers(visuals,state,hits):null;
+        var path=Godot.Vector2.Zero;
+        if(CrossScreenCharge.Enabled&&hits>0&&monster is QueenBee or Creeper or SkeletronHand or Hungry
+            &&id is "DASH" or "CHARGE" or "DOUBLE" or "BITE" or "SWEEP" or "SLAP" or "RAGE_BITE"
+            &&HdArt.Sprite(visuals) is {} spr&&targets.FirstOrDefault(t=>t.IsAlive)?.GetCreatureNode() is {} victim)
+        {
+            path=spr.ToLocal(FieldFx.Center(victim));
+            path.X+=monster switch{QueenBee=>119,Creeper=>138,SkeletronHand=>115,_=>132};
+        }
         await HdArt.Action(visuals,state,async ()=>
         {
             if(monster is QueenBee&&id=="STING"&&FieldFx.Alive(node))
@@ -108,7 +58,7 @@ internal static class HdMoves
                 var flights=new List<Task>();
                 foreach(var target in targets.Where(t=>t.IsAlive))
                     if(target.GetCreatureNode() is {} tn&&FieldFx.Alive(tn))
-                        flights.Add(FieldFx.TravelAndWait(node,from,FieldFx.Center(tn),"queen_poison_needle",.26));
+                        flights.Add(FieldFx.TravelAndWait(node,from,FieldFx.Center(tn),"queen_poison_needle",.18));
                 if(flights.Count>0)await Task.WhenAll(flights);
                 if(!FieldFx.Alive(node)||MegaCrit.Sts2.Core.Combat.CombatManager.Instance?.IsInProgress!=true)return;
                 foreach(var target in targets.Where(t=>t.IsAlive))
@@ -127,11 +77,6 @@ internal static class HdMoves
                 FieldFx.On(monster.Creature,"queen_bee_swarm",.90f);
                 FieldFx.On(monster.Creature,"queen_honey_guard",.75f);
             }
-            else if(monster is Brain&&id is "DISTURB" or "TEAR")
-            {
-                foreach(var target in targets.Where(t=>t.IsAlive))
-                    FieldFx.On(target,"brain_confusion_ring",id=="DISTURB"?.88f:.62f);
-            }
             else if(monster is WallEye wallEye&&wallEye.Open&&id is "LASER" or "DEATHRAY"&&node!=null)
             {
                 foreach(var target in targets.Where(t=>t.IsAlive))
@@ -143,13 +88,13 @@ internal static class HdMoves
                 foreach(var target in targets.Where(t=>t.IsAlive))
                 {
                     if(id!="CLOSE_ROAR")
-                        _ = TaskHelper.RunSafely(HdVfx.Projectile(node,target.GetCreatureNode(),"imp_fireball",1));
+                        await HdVfx.Launch(node,target.GetCreatureNode(),"imp_fireball",FieldFx.Center(node),0);
                     FieldFx.On(target,"fire_burst",id=="CLOSE_ROAR"?.72f:.82f);
                 }
             }
-            else if(monster is EaterSegment&&id is "SPIT" or "TAIL_ATTACK" or "TAIL_FURY"&&FieldFx.Alive(node))
+            else if(monster is EaterSegment&&id=="SPIT"&&FieldFx.Alive(node))
             {
-                var from=FieldFx.Center(node!);
+                var from=WormMotion.Mouth(node!);
                 var flights=new List<Task>();
                 foreach(var target in targets.Where(t=>t.IsAlive))
                     if(target.GetCreatureNode() is {} tn&&FieldFx.Alive(tn))
@@ -162,11 +107,12 @@ internal static class HdMoves
                 string? vfx=Projectile(monster,id);
                 if(vfx!=null)
                     foreach(var target in targets.Where(t=>t.IsAlive))
-                        _ = TaskHelper.RunSafely(HdVfx.Projectile(node,target.GetCreatureNode(),vfx,
-                            frames!=null?1:hits>0?hits:1));
+                        if(node!=null)await HdVfx.Launch(node,target.GetCreatureNode(),vfx,FieldFx.Center(node),0);
             }
+            if(monster is WallOfFlesh && id is "MID_BITE" or "CLOSE_BITE")
+                BattleAccents.Hit(targets,id=="CLOSE_BITE"?"maw_rage":"maw");
             await resolve(frames!=null?1:hits);
-        },frames);
+        },frames,path,spell);
     }
     private static string? State(TerraMonster monster,string id,int hits)=>monster switch
     {
@@ -187,11 +133,11 @@ internal static class HdMoves
         FireImp when id=="TELEPORT"=>"teleport_blink",
         FireImp when id=="FIZZLE"=>null,
         Skeletron when id=="SPIN"=>"spin_attack",
-        Skeletron when id=="HAND_STUN"=>null,
+        Skeletron when id=="HAND_STUN"=>"dizzy_recover",
         ArmedZombie when id=="RAISE"=>null,
         RaincoatZombie when id=="COVER"=>null,
         GraniteGolem when id=="CURL"=>null,
-        SkeletronHand when id is "GATHER" or "COVER"=>null,
+        SkeletronHand hand when id is "GATHER" or "COVER"=>hand.PositionIndex==2?"right_shield_head":"shield_head",
         SkeletronHand hand=>hand.PositionIndex==2?"right_attack":"attack",
         Hungry when id=="GUARD"=>"guard",
         Hungry when id=="BITE"=>"bite",
@@ -211,16 +157,8 @@ internal static class HdMoves
         WallEye when id=="DORMANT"=>null,
         FlyingFish when hits==0=>null,
         Drippler when id=="HOVER"=>null,
-        EaterSegment segment when id=="BITE"&&segment.Head=>"bite",
-        EaterSegment segment when id=="HEAVY_BITE"&&segment.Head=>"heavy_bite",
-        EaterSegment when id=="REGROW"=>"regrow_call",
-        EaterSegment when id=="HEAD_POWER"=>"head_frenzy",
-        EaterSegment segment when id=="SPIT"=>"saliva",
-        EaterSegment when id=="SALIVA_CHARGE"=>"blood_equalize",
-        EaterSegment segment when id=="TAIL_ATTACK"=>"attack",
-        EaterSegment segment when id=="TAIL_GUARD"=>"guard",
-        EaterSegment segment when id=="TAIL_FURY"=>"fury_strike",
-        EaterSegment segment when id=="TAIL_FURY_BUFF"=>"grow_power",
+        EaterSegment when id=="BITE"=>"heavy_bite",
+        EaterSegment when id=="SPIT"=>"attack",
         EaterSegment when id=="REST"=>null,
         Demon or AngryDandelion or Antlion or DarkCaster or GoblinSorcerer=>"cast",
         FireImp=>"cast",
@@ -233,7 +171,6 @@ internal static class HdMoves
         HoneyBee when id=="STING"=>"sting",
         HoneyBee when id=="DORMANT"=>null,
         HoneySac=>null,
-        EaterSegment when id.Contains("SPIT",StringComparison.Ordinal)=>"saliva",
         _=>"attack"
     };
     private static string? Projectile(TerraMonster monster,string id)=>monster switch

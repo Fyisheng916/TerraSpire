@@ -166,11 +166,11 @@ public sealed class Crawdad:FieldEnemy
             var cs=SafeCreature?.CombatState;
             var me=cs!=null?MegaCrit.Sts2.Core.Context.LocalContext.GetMe(cs):null;
             if(me!=null&&_held.TryGetValue(me,out var mine))
-                return TLoc.Format($"本回合再使其失去生命{3-mine.Hits}次后，将{mine.Card.Title}放入你的手牌，这张牌在本回合可以免费打出。");
+                return TLoc.Format($"本回合再使其失去生命{3-mine.Hits}次，{mine.Card.Title}将回到手牌，本回合可免费打出。");
             if(_held.Count>0)
             {
                 if(cs is {Players.Count:1}&&_held.TryGetValue(cs.Players[0],out var only))
-                    return TLoc.Format($"本回合再使其失去生命{3-only.Hits}次后，将{only.Card.Title}放入你的手牌，这张牌在本回合可以免费打出。");
+                    return TLoc.Format($"本回合再使其失去生命{3-only.Hits}次，{only.Card.Title}将回到手牌，本回合可免费打出。");
                 return "正夹住队友的攻击牌。";
             }
             return "夹走抽牌堆中的一张攻击牌。";

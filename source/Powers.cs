@@ -26,7 +26,6 @@ public abstract class TerraPower : CustomPowerModel
             QueenBee => "status_queen_honey_guard_icon.png",
             HoneyBee => "status_queen_honey_brew_icon.png",
             HoneySac => "status_queen_honey_sac_icon.png",
-            EaterSegment segment => segment.Head ? "status_eater_head_weakpoint_icon.png" : "status_eater_magic_saliva_icon.png",
             Brain => "status_brain_eye_phase_icon.png",
             Creeper => "status_brain_eye_phase_icon.png",
             Skeletron => "status_skeletron_hands_guard_icon.png",
@@ -47,7 +46,8 @@ public abstract class TerraPower : CustomPowerModel
         SlowSickles or SickleWarning => "status_demon_sickle_icon.png",
         RockShell => "status_rock_shell_icon.png",
         TerraPoison => "status_poison_icon.png",
-        SegmentedPower => "status_eater_blood_equalize_icon.png",
+        EaterFracture => "status_eater_fracture_icon.png",
+        EaterGrowth => "status_eater_growth_icon.png",
         CautiousSteps => "status_cautious_steps_icon.png",
         BrainShell or ConfusedBrain => "brain_icon.png",
         BrainBuffer => "status_brain_buffer_pulse_icon.png",
@@ -56,6 +56,9 @@ public abstract class TerraPower : CustomPowerModel
         CrimsonIchor => "status_wall_crimson_ichor_icon.png",
         ExposedSkull => "status_skeletron_exposed_skull_icon.png",
         BeeVenomPower => "status_queen_poison_needle_icon.png",
+        ScarfPower => "relics/worm_scarf.png",
+        PhantomCriticalPower => "relics/brain_of_confusion.png",
+        BeeSwarmPower => "relics/hive_pack.png",
         ManaSicknessPower => "potions/mana_sickness_icon.png",
         EnduranceBuffPower => "potions/endurance_potion_icon.png",
         InfernoAuraPower => "potions/inferno_potion_icon.png",
@@ -92,26 +95,40 @@ public sealed class TerraPoison : TerraPower
 public sealed class SickleWarning : TerraPower
 {
     protected override string NameZh => "悬浮魔镰";
-    protected override string Detail => "每累计受到20点来自攻击牌的生命伤害，击碎一把魔镰。剩余魔镰各造成6基础伤害。";
+    protected override string Detail => "每因攻击牌失去20点生命，击碎1把魔镰。剩余魔镰各造成6点基础伤害。";
     public override PowerType Type => PowerType.Buff;
 }
 
-public sealed class SegmentedPower : TerraPower
+public sealed class EaterFracture : TerraPower
 {
-    protected override string NameZh => "分节躯体";
-    protected override string Detail => SafeOwner?.Monster is EaterSegment segment && segment.Head
-        ? "受到的攻击伤害提高20%。每回合开始前各条虫链均分生命。"
-        : "与相邻体节连成虫链。每回合开始前各条虫链内部均分生命；断开中间体节可将虫链一分为二。";
+    private EaterSegment? Worm => SafeOwner?.Monster as EaterSegment;
+    private int Threshold => Worm?.Threshold ?? 30;
+    protected override string NameZh => "断裂";
     public override PowerType Type => PowerType.Buff;
-    public override PowerStackType StackType => PowerStackType.Single;
+    public override int DisplayAmount => Math.Max(0, Threshold - (Worm?.Progress ?? 0));
+    internal void Refresh() => InvokeDisplayAmountChanged();
+    protected override string Detail
+    {
+        get
+        {
+            var worm = Worm;
+            string rule = TLoc.Format($"至少4节时，单轮失去{Threshold}点生命即分裂。平分生命和体节，状态层数减半并向上取整。新头本轮休眠。");
+            if (worm == null) return rule;
+            string reason = worm.AtCapacity ? "场上已有4条，无法分裂。" :
+                worm.Locked ? "本轮已分裂。" : worm.Length < EaterSegment.MinSplitLength ? "体节不足4节。" :
+                !worm.CanSplit ? "生命不足2点。" : "";
+            return reason.Length == 0 ? rule : TLoc.Localize(reason) + "\n" + rule;
+        }
+    }
 }
 
-public sealed class SalivaCharged : TerraPower
+public sealed class EaterGrowth : TerraPower
 {
-    protected override string NameZh => "魔唾液";
-    protected override string Detail => "下回合喷吐魔唾液，回复等同于对你造成伤害的生命。";
+    protected override string NameZh => "增生";
+    protected override string Detail => "每节使攻击伤害+4。喷吐后长出1节，若使目标失去生命则长出2节。最多7节，每溢出1节获得2点力量。";
     public override PowerType Type => PowerType.Buff;
-    public override PowerStackType StackType => PowerStackType.Single;
+    public override int DisplayAmount => (SafeOwner?.Monster as EaterSegment)?.Length ?? 6;
+    internal void Refresh() => InvokeDisplayAmountChanged();
 }
 
 public sealed class BrainShell : TerraPower
@@ -152,17 +169,91 @@ public sealed class ExposedSkull : TerraPower
     }
 }
 
+public sealed class ScarfPower : TerraPower
+{
+    internal const int MaxLayers = 3;
+    protected override string NameZh => "围巾";
+    protected override string Detail => "受到未被格挡的攻击伤害时，消耗1层，伤害降低3点。你的回合开始时恢复1层，最多3层。";
+    public override PowerType Type => PowerType.Buff;
+
+    // Evaluate without side effects during previews. The engine calls the
+    // follow-up once per actual reduction, before the next hit resolves.
+    public override decimal ModifyHpLostAfterOsty(Creature target, decimal amount, ValueProp props,
+        Creature? dealer, CardModel? source, DamagePreviewTiming timing) =>
+        target == Owner && Amount > 0 && amount > 0 && dealer?.Side == CombatSide.Enemy && props.IsPoweredAttack()
+            ? Math.Max(0m, amount - 3m) : amount;
+
+    public override Task AfterModifyingHpLostAfterOsty()
+    {
+        Flash();
+        return PowerCmd.Decrement(this);
+    }
+}
+
+public sealed class PhantomCriticalPower : TerraPower
+{
+    protected override string NameZh => "幻象暴击";
+    protected override string Detail => "下一张攻击牌伤害提高50%。每打出1张攻击牌消耗1层。";
+    public override PowerType Type => PowerType.Buff;
+
+    public override decimal ModifyDamageMultiplicative(Creature? target, decimal amount, ValueProp props,
+        Creature? dealer, CardModel? source, CardPlay? play) =>
+        Amount > 0 && PotionPowerHelpers.IsOwnerOrOsty(dealer, Owner) &&
+        (target == null || target.Side == CombatSide.Enemy) && source?.Type == CardType.Attack &&
+        props.IsPoweredAttack() ? 1.5m : 1m;
+
+    public override Task AfterCardPlayed(PlayerChoiceContext context, CardPlay play)
+    {
+        if (play.Card.Owner?.Creature != Owner || play.Card.Type != CardType.Attack) return Task.CompletedTask;
+        Flash();
+        return PowerCmd.Decrement(this);
+    }
+}
+
+public sealed class BeeSwarmPower : TerraPower
+{
+    internal const int MaxLayers = 3;
+    protected override string NameZh => "蜂群";
+    protected override string Detail => "最多3层。打出攻击牌后消耗全部层数，对随机一名敌人造成层数×3点伤害。满层时，另对所有敌人施加2层蜂毒。";
+    public override PowerType Type => PowerType.Buff;
+    protected override IEnumerable<IHoverTip> ExtraHoverTips => [HoverTipFactory.FromPower<BeeVenomPower>()];
+
+    public override async Task AfterCardPlayed(PlayerChoiceContext context, CardPlay play)
+    {
+        if (play.Card.Owner?.Creature != Owner || play.Card.Type != CardType.Attack || Amount <= 0 ||
+            !Owner.IsAlive || CombatManager.Instance.IsOverOrEnding) return;
+        var owner = Owner;
+        var combat = CombatState;
+        int layers = Math.Min(Amount, MaxLayers);
+        Flash();
+        await PowerCmd.Remove(this);
+        var targets = combat.Enemies.Where(e => e.IsAlive && e.IsHittable).ToArray();
+        if (targets.Length == 0 || CombatManager.Instance.IsOverOrEnding) return;
+        var target = combat.RunState.Rng.CombatTargets.NextItem(targets)!;
+        FieldFx.On(target, "queen_bee_swarm", .75f);
+        await CreatureCmd.Damage(context, target, 3 * layers, ValueProp.Unpowered, owner, null, null);
+        if (layers == MaxLayers && !CombatManager.Instance.IsOverOrEnding)
+        {
+            foreach (var enemy in combat.Enemies.ToArray())
+            {
+                if (!enemy.IsAlive || !enemy.IsHittable) continue;
+                await PowerCmd.Apply<BeeVenomPower>(context, enemy, 2, owner, null);
+            }
+        }
+    }
+}
+
 public sealed class BeeVenomPower : TerraPower
 {
     protected override string NameZh => "蜂毒";
-    protected override string Detail => TLoc.Format($"你的回合结束时，受到{Amount}点伤害。");
+    protected override string Detail => "回合结束时，受到等同于蜂毒层数的伤害。可格挡，层数不递减。";
     public override PowerType Type => PowerType.Debuff;
     public override PowerStackType StackType => PowerStackType.Counter;
 
     public override async Task AfterSideTurnEnd(PlayerChoiceContext context, CombatSide side,
         IEnumerable<Creature> participants)
     {
-        if (side != CombatSide.Player || Amount <= 0 || !Owner.IsAlive || !participants.Contains(Owner)) return;
+        if (side != Owner.Side || Amount <= 0 || !Owner.IsAlive || !participants.Contains(Owner)) return;
         if (CombatManager.Instance.IsOverOrEnding || Owner.CombatState?.Enemies.Any(e => e.IsAlive) != true) return;
         Flash();
         FieldFx.On(Owner, "queen_poison_mist", .65f);
@@ -305,7 +396,7 @@ public sealed class BrainBuffer : TerraPower
     private int _hits;
     private int _prevBuffer;
     protected override string NameZh => "混乱之脑";
-    protected override string Detail => TLoc.Format($"每受到3次实际伤害后，获得1层缓冲。还需受到{3 - _hits}次伤害触发。");
+    protected override string Detail => TLoc.Format($"每失去3次生命，获得1层缓冲。还差{3 - _hits}次。");
     public override PowerType Type => PowerType.Buff;
     public override PowerStackType StackType => PowerStackType.Counter;
     public override int DisplayAmount => Math.Max(1, 3 - _hits);
@@ -332,7 +423,7 @@ public sealed class BrainBuffer : TerraPower
         if (_prevBuffer > 0 && curBuffer < _prevBuffer)
         {
             _prevBuffer = curBuffer;
-            HdArt.Once(Owner.GetCreatureNode()?.Visuals, "phase2_dodge", "phase2_idle");
+            HdArt.Reaction(Owner.GetCreatureNode()?.Visuals, "phase2_dodge", "phase2_idle");
             return;
         }
         if (result.UnblockedDamage <= 0) return;
@@ -343,7 +434,7 @@ public sealed class BrainBuffer : TerraPower
             InvokeDisplayAmountChanged();
             if (Owner.GetPowerAmount<BufferPower>() < 1)
                 await PowerCmd.Apply<BufferPower>(context, Owner, 1, Owner, null);
-            HdArt.Once(Owner.GetCreatureNode()?.Visuals, "buffer_pulse", "phase2_idle");
+            HdArt.Reaction(Owner.GetCreatureNode()?.Visuals, "buffer_pulse", "phase2_idle");
             Flash();
         }
         else
@@ -377,15 +468,14 @@ public sealed class MentalConfusion : TerraPower
 
     protected override string NameZh => "精神错乱";
     protected override string Detail =>
-        "每回合抽牌结束后，手牌中攻击牌与技能牌卡面上的数值在-1~+1之间随机变化，回合结束时恢复。";
+        "每回合抽牌后，手中攻击牌和技能牌的数值随机变化−1至+1，回合结束时恢复。";
     public override PowerType Type => PowerType.Debuff;
     public override PowerStackType StackType => PowerStackType.Single;
 
     public override Task AfterApplied(Creature? applier, CardModel? cardSource)
     {
-        if (applier?.Monster is Brain)
-            HdArt.Once(applier.GetCreatureNode()?.Visuals, "confusion_pulse");
-        FieldFx.On(Owner, "brain_confusion_ring", .82f);
+        // DISTURB has its own timed projection. Replaying it here canceled the recovery.
+        if (applier?.Monster is not Brain) FieldFx.On(Owner, "brain_confusion_ring", .82f);
         return Task.CompletedTask;
     }
 

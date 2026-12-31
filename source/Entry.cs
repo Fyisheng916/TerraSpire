@@ -21,10 +21,14 @@ public static class Entry
     public static void Initialize()
     {
         _ = SavedState;
+        _ = HostRules.Saved;
         TerraConfig.Load();
+        MotionRig.Prepare();
         var harmony=new Harmony("terraspire.core");
         harmony.PatchAll(typeof(Entry).Assembly);
         Compatibility.Install(harmony);
+        if(Engine.GetMainLoop() is SceneTree tree)
+            tree.Root.TreeExiting+=EngineExit.OnRootExiting;
         var hooks=new TerraRunHooks();
         ModHelper.SubscribeForCombatStateHooks("TerraSpire",_=>[hooks]);
         IsInitialized=true;
@@ -34,9 +38,11 @@ public static class Entry
 
 public sealed class Journey
 {
+    public bool ClassicEliteRelics { get; set; }
     public bool GuideSeen { get; set; }
     public bool Entered { get; set; }
     public int Bridge { get; set; }
+    public bool WallRelicClaimed { get; set; }
     public bool CrystalRewardPending { get; set; }
     public bool SkeletronRewardPending { get; set; }
     public int CrystalReward { get; set; }

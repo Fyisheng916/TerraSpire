@@ -38,12 +38,13 @@ internal static class PowerArtPatch
     }
 }
 
+// In co-op NPower can be ready before a model is assigned. The public getter throws then.
 [HarmonyPatch(typeof(MegaCrit.Sts2.Core.Nodes.Combat.NPower),"Reload")]
 internal static class PowerIconFilterPatch
 {
-    private static void Postfix(MegaCrit.Sts2.Core.Nodes.Combat.NPower __instance)
+    private static void Postfix(MegaCrit.Sts2.Core.Nodes.Combat.NPower __instance, PowerModel? ____model)
     {
-        if(!__instance.IsNodeReady()||__instance.Model is not TerraPower)return;
+        if(!__instance.IsNodeReady()||____model is not TerraPower)return;
         if(__instance.GetNodeOrNull<TextureRect>("%Icon") is {} icon)
             icon.TextureFilter=CanvasItem.TextureFilterEnum.LinearWithMipmaps;
         if(__instance.GetNodeOrNull<CpuParticles2D>("%PowerFlash") is {} flash)
@@ -55,9 +56,18 @@ internal static class PowerIconFilterPatch
 [HarmonyPatch(typeof(MegaCrit.Sts2.Core.Nodes.Combat.NPower),"RefreshAmount")]
 internal static class FieldPowerDisplayPatch
 {
-    private static void Postfix(MegaCrit.Sts2.Core.Nodes.Combat.NPower __instance)
+    private static void Postfix(MegaCrit.Sts2.Core.Nodes.Combat.NPower __instance, PowerModel? ____model)
     {
-        if(!__instance.IsNodeReady()||__instance.Model is not TerraPower power)return;
+        if(!__instance.IsNodeReady()||____model is not TerraPower power)return;
+        if(power is EaterFracture && power.Owner?.Monster is EaterSegment worm)
+        {
+            bool canSplit=worm.CanSplit;
+            if(__instance.GetNodeOrNull<TextureRect>("%Icon") is {} fractureIcon)
+                fractureIcon.SelfModulate=canSplit?Colors.White:new Color(.50f,.50f,.50f,.78f);
+            if(__instance.GetNodeOrNull<Control>("%AmountLabel") is {} amount)
+                amount.Visible=canSplit;
+            return;
+        }
         if(power is EnemyTrait && power.Owner?.Monster is GraniteGolem giant &&
             __instance.GetNodeOrNull<Control>("%AmountLabel") is {} lbl)
             lbl.Visible=giant.Awake&&!giant.Shielded;
@@ -81,6 +91,7 @@ internal static class ChapterEntryPatch
         var journey=Journey.Read(player);
         if(run.CurrentActIndex==0&&!journey.GuideSeen)
         {
+            if(ActLikeItCompat.OffersTerra(run))return true;
             __result=ShowGuide(__instance);
             return false;
         }
@@ -346,6 +357,11 @@ internal static class EliteLayoutPatch
     private static bool Prefix(List<MegaCrit.Sts2.Core.Nodes.Combat.NCreature> creatures)
     {
         if(creatures.Count==0)return true;
+        if(creatures[0].Entity.CombatState?.Encounter is BloodHunt)
+        {
+            BloodHuntFormation.Arrange(creatures);
+            return false;
+        }
         if(creatures.Any(n=>n.Entity.Monster is WallOfFlesh))
         {
             WallFormation.Arrange(creatures);
@@ -369,19 +385,7 @@ internal static class EliteLayoutPatch
         if(creatures.Any(n=>n.Entity.Monster is EaterSegment))
         {
             var eaters=creatures.Where(n=>n.Entity.Monster is EaterSegment).ToList();
-            if(HdArt.IsHd(eaters[0].Visuals))
-            {
-                WormMotion.Register(eaters);
-                return false;
-            }
-            foreach(var node in eaters)
-            {
-                var segment=(EaterSegment)node.Entity.Monster!;
-                int i=segment.PositionIndex;
-                float phase=i*Mathf.Pi/6;
-                node.Position=new Vector2(125+i*120,181-70*Mathf.Sin(phase));
-                Art.TiltWorm(node.Visuals,Mathf.Atan2(-70*Mathf.Pi/6*Mathf.Cos(phase),120));
-            }
+            WormMotion.Register(eaters);
             return false;
         }
         if(creatures.Any(n=>n.Entity.Monster is Skeletron))
@@ -395,6 +399,21 @@ internal static class EliteLayoutPatch
     }
 }
 
+internal static class BloodHuntFormation
+{
+    internal static void Arrange(IEnumerable<MegaCrit.Sts2.Core.Nodes.Combat.NCreature> creatures)
+    {
+        // Reserve the right slot from turn one, even if the zombie dies before the split.
+        foreach(var node in creatures)
+            node.Position=node.Entity.Monster switch
+            {
+                BloodZombie=>new(225,200),
+                Drippler=>new(540,200),
+                DemonEye=>new(795,200),
+                _=>node.Position
+            };
+    }
+}
 internal static class WallFormation
 {
     internal static void OrderBackToFront(IEnumerable<MegaCrit.Sts2.Core.Nodes.Combat.NCreature> ordered)
@@ -486,9 +505,10 @@ internal static class DemonFormation
             else if(node.Entity.Monster is DemonScythe scythe)
                 node.Position=scythe.PositionIndex switch
                 {
-                    0=>new(195,185),
-                    1=>new(365,80),
-                    _=>new(515,215)
+                    // Keep three fixed summon slots. The middle bar clears both outer silhouettes.
+                    0=>new(24,178),
+                    1=>new(244,-40),
+                    _=>new(464,178)
                 };
         }
         WallFormation.OrderBackToFront(list.OrderBy(n=>n.Entity.Monster is Demon?0:1));
@@ -508,12 +528,9 @@ internal static class SummonedHungryPositionPatch
         }
         if(creature.CombatState?.Encounter is BloodHunt)
         {
-            foreach(var n in aliveEnemies)
-                if(n.Entity.Monster is TerraMonster m)
-                    n.Position=m switch
-                    {
-                        BloodZombie=>new(200,245),Drippler=>new(525,230),DemonEye=>new(815,175),_=>n.Position
-                    };
+            BloodHuntFormation.Arrange(aliveEnemies);
+            if(creature.Monster is DemonEye&&creature.GetCreatureNode() is {} eye)
+                aliveEnemies.Select(n=>n.Entity.Monster).OfType<Drippler>().FirstOrDefault()?.LaunchEye(eye);
             return;
         }
         if(creature.CombatState?.Encounter is QueenEncounter)
@@ -522,7 +539,7 @@ internal static class SummonedHungryPositionPatch
             return;
         }
         if(creature.CombatState?.Encounter is EaterEncounter && creature.Monster is EaterSegment &&
-            creature.GetCreatureNode() is {} segNode && HdArt.IsHd(segNode.Visuals))
+            creature.GetCreatureNode() is {} segNode)
         {
             WormMotion.Add(segNode);
             return;
@@ -536,15 +553,15 @@ internal static class SummonedHungryPositionPatch
 [HarmonyPatch(typeof(RoomSet),nameof(RoomSet.EnsureNextEventIsValid))]
 internal static class TerraEventPriorityPatch
 {
-    private sealed class RollState { internal int LastVisited = -1; }
+    private sealed class RollState { internal int LastVisited = -1, Weight = -1; }
     private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<RoomSet, RollState> States = new();
 
     private static readonly FieldInfo? VisitedField = AccessTools.Field(typeof(RunState), "_visitedEventIds");
 
     internal static bool IsCustom(EventModel model)=>model is TerraEvent and not TerraGuide;
-    private static void Prefix(RoomSet __instance,RunState runState)
+    private static bool Prefix(RoomSet __instance,RunState runState)
     {
-        if(runState.Act is not TerraAct||__instance.events.Count==0)return;
+        if(runState.Act is not TerraAct||__instance.events.Count==0)return true;
         // TravelingMerchant can reappear whenever the player has enough gold for at least one option (>=80g)!
         var merchantId = ModelDb.Event<TravelingMerchant>().Id;
         if (VisitedField?.GetValue(runState) is HashSet<ModelId> visited)
@@ -553,24 +570,38 @@ internal static class TerraEventPriorityPatch
         var events=__instance.events;
         int count=events.Count,start=__instance.eventsVisited%count;
         var state=States.GetOrCreateValue(__instance);
-        if(state.LastVisited==__instance.eventsVisited &&
-            !runState.VisitedEventIds.Contains(events[start].Id) && events[start].IsAllowed(runState))
-            return;
-
         int customWeight=TerraConfig.EffectiveCustomEventWeight(runState);
+        if(state.LastVisited==__instance.eventsVisited && state.Weight==customWeight &&
+            (customWeight!=0 || !IsCustom(events[start])) &&
+            !runState.VisitedEventIds.Contains(events[start].Id) && events[start].IsAllowed(runState))
+            return true;
+
         // Collect all valid, unvisited candidates; each TerraSpire custom event gets weight TerraConfig.CustomEventWeight vs 1 for vanilla events.
         var candidates=new List<(int index,int weight)>(count);
-        int totalWeight=0;
+        int totalWeight=0, repeat=-1;
         for(int offset=0;offset<count;offset++)
         {
             int idx=(start+offset)%count;
             var ev=events[idx];
-            if(runState.VisitedEventIds.Contains(ev.Id)||!ev.IsAllowed(runState))continue;
             int w=IsCustom(ev)?customWeight:1;
+            if(w==0)continue;
+            if(runState.VisitedEventIds.Contains(ev.Id))
+            {
+                if(customWeight==0 && repeat<0 && ev.IsAllowed(runState))repeat=idx;
+                continue;
+            }
+            if(!ev.IsAllowed(runState))continue;
             candidates.Add((idx,w));
             totalWeight+=w;
         }
-        if(totalWeight<=0)return;
+        if(totalWeight==0)
+        {
+            // Native exhaustion scans past visited events, including disabled ones.
+            // At zero, repeat an eligible vanilla event instead.
+            if(repeat<0)return true;
+            (events[start],events[repeat])=(events[repeat],events[start]);
+            return false;
+        }
 
         var rng=new MegaCrit.Sts2.Core.Random.Rng(runState.Rng.Seed,$"TerraSpire.EventWeight.{__instance.eventsVisited}");
         int roll=rng.NextInt(totalWeight);
@@ -582,7 +613,9 @@ internal static class TerraEventPriorityPatch
             if(roll<acc){chosenIdx=idx;break;}
         }
         state.LastVisited=__instance.eventsVisited;
+        state.Weight=customWeight;
         (events[start],events[chosenIdx])=(events[chosenIdx],events[start]);
+        return true;
     }
 }
 [HarmonyPatch(typeof(NCombatRoom),"RandomizeEnemyScalesAndHues")]
@@ -651,6 +684,25 @@ internal static class QueenBeeEndTurnLockPatch
 public sealed class TerraRunHooks : AbstractModel
 {
     public override bool ShouldReceiveCombatHooks=>true;
+    private static bool ShouldApplyActOneSkip()=>Game.Run is {CurrentActIndex:0} run && TerraConfig.EffectiveSkipActOne(run);
+    private static async Task ApplyActOneOneHp(MegaCrit.Sts2.Core.Entities.Creatures.Creature creature)
+    {
+        if(!ShouldApplyActOneSkip()||!creature.IsEnemy||!creature.IsAlive)return;
+        if(creature.MaxHp>1||creature.CurrentHp>1)
+            await CreatureCmd.SetMaxAndCurrentHp(creature,1);
+    }
+    private static async Task ApplyActOneAllEnemies()
+    {
+        if(!ShouldApplyActOneSkip())return;
+        var state=MegaCrit.Sts2.Core.Combat.CombatManager.Instance.DebugOnlyGetState();
+        if(state==null)return;
+        foreach(var enemy in state.Enemies.ToList())
+            await ApplyActOneOneHp(enemy);
+    }
+    public override Task BeforeCombatStart()=>ApplyActOneAllEnemies();
+    public override Task BeforeCombatStartLate()=>ApplyActOneAllEnemies();
+    public override Task AfterCreatureAddedToCombat(MegaCrit.Sts2.Core.Entities.Creatures.Creature creature)=>
+        ApplyActOneOneHp(creature);
     public override Task AfterPlayerTurnStartLate(PlayerChoiceContext c,Player player)=>ArmDelivery.TryGive(player,true);
     public override Task AfterCardChangedPilesLate(CardModel card,PileType oldPileType,AbstractModel? clonedBy)=>
         oldPileType==PileType.Hand&&card.Owner is {} p?ArmDelivery.TryGive(p,false):Task.CompletedTask;
@@ -708,13 +760,12 @@ internal static class EaterPowerLayoutPatch
         if (NodesField?.GetValue(__instance) is not List<MegaCrit.Sts2.Core.Nodes.Combat.NPower> nodes ||
             nodes.Count == 0)
             return;
-        // Compact left-aligned 3-column grid strictly narrower than local segment pitch (~114-133px),
-        // so 1..9+ stacked buffs start from the left edge of the HP bar and wrap cleanly downward without overlapping adjacent segments.
-        const float iconScale = 0.72f;
-        const float cellW = 33f;
-        const float cellH = 33f;
-        const int cols = 3;
-        const float startX = 2f;
+        // Keep two rows of counters inside the worm's own lane.
+        int cols = Math.Clamp((nodes.Count + 1) / 2, 5, 8);
+        float cellW = Math.Min(46f, 264f / cols);
+        float iconScale = Math.Min(.94f, cellW / 48f);
+        float cellH = 42f * iconScale;
+        float startX = cols <= 5 ? 4f : -4f;
         for (int i = 0; i < nodes.Count; i++)
         {
             var p = nodes[i];
@@ -726,4 +777,56 @@ internal static class EaterPowerLayoutPatch
             p.Position = new Vector2(startX + col * cellW, row * cellH);
         }
     }
+}
+
+// Vanilla shake applies to the whole NCreatureVisuals tree, including the scenery.
+// Only the jaw rig should recoil, and the stationary eye is a binary shutter.
+[HarmonyPatch(typeof(MegaCrit.Sts2.Core.Nodes.Combat.NCreature), "AnimShake")]
+internal static class WallShakePatch
+{
+    private static bool Prefix(MegaCrit.Sts2.Core.Nodes.Combat.NCreature __instance)
+        => __instance.Entity?.Monster is not (WallOfFlesh or WallEye);
+}
+
+[HarmonyPatch]
+internal static class QuietEyePatch
+{
+    // The game added an optional argument to Create. Match by the creature parameter.
+    private static IEnumerable<MethodBase> TargetMethods() =>
+        AccessTools.GetDeclaredMethods(typeof(MegaCrit.Sts2.Core.Nodes.Vfx.NHitSparkVfx))
+            .Where(m => m.Name == "Create" && m.IsStatic &&
+                m.ReturnType == typeof(MegaCrit.Sts2.Core.Nodes.Vfx.NHitSparkVfx) &&
+                m.GetParameters().FirstOrDefault()?.ParameterType == typeof(MegaCrit.Sts2.Core.Entities.Creatures.Creature));
+    private static void Postfix(MegaCrit.Sts2.Core.Entities.Creatures.Creature __0, MegaCrit.Sts2.Core.Nodes.Vfx.NHitSparkVfx? __result)
+    {
+        if (__0?.Monster is WallEye { Breaking: true } or WallOfFlesh { EyeRecoil: true })
+            __result?.Hide();
+    }
+}
+
+// CreatureCmd requests the default impact shake synchronously after SfxCmd.PlayDamage.
+// Consume only that one request, on the same thread and frame. Do not change the
+// player's camera preferences, attack effects or the rest of the encounter.
+[HarmonyPatch(typeof(SfxCmd), nameof(SfxCmd.PlayDamage))]
+internal static class WallImpactCamera
+{
+    [ThreadStatic] private static ulong? quietFrame;
+    private static void Postfix(MonsterModel __0)
+    {
+        quietFrame = (__0 is WallOfFlesh or WallEye { Breaking: true }) &&
+                     MegaCrit.Sts2.Core.Combat.CombatManager.Instance?.IsInProgress == true
+                     ? Engine.GetProcessFrames() : null;
+    }
+    internal static bool AllowShake()
+    {
+        if (quietFrame is not ulong frame) return true;
+        quietFrame = null;
+        return frame != Engine.GetProcessFrames();
+    }
+}
+
+[HarmonyPatch(typeof(MegaCrit.Sts2.Core.Nodes.NGame), nameof(MegaCrit.Sts2.Core.Nodes.NGame.ScreenShake))]
+internal static class WallImpactCameraFilter
+{
+    private static bool Prefix() => WallImpactCamera.AllowShake();
 }

@@ -14,7 +14,8 @@ internal static class FieldFx
     internal sealed record Effect(int width,int height,float[] pivot,int frames,float fps,bool loop,HdArt.Page[] pages);
     private sealed record Catalog(Dictionary<string,Effect> effects);
     private static readonly Lazy<Catalog> Data=new(()=>{
-        string path=Path.Combine(Entry.Directory,"assets","effects.json");
+        string path=Path.Combine(Entry.Directory,"assets","rig","effects.json");
+        if(!File.Exists(path))path=Path.Combine(Entry.Directory,"assets","effects.json");
         return File.Exists(path)?JsonSerializer.Deserialize<Catalog>(File.ReadAllText(path))!:new(new());
     });
     internal static IReadOnlyDictionary<string,Effect> Effects=>Data.Value.effects;
@@ -27,14 +28,20 @@ internal static class FieldFx
         internal readonly Action<Sprite2D,float>? Update=update;
         internal readonly double Start=HdArt.ClockSeconds;
         internal HdArt.Page? Page;
+        private int last=-1;
         internal void Frame(int frame)
         {
+            if(last==frame)return;
+            last=frame;
             if(Page==null||frame<Page.first||frame>=Page.first+Page.count)
             {
                 Page=Clip.pages.First(p=>frame>=p.first&&frame<p.first+p.count);
                 Sprite.Texture=HdArt.Texture(Page.file);
             }
-            Sprite.RegionRect=new(0,(frame-Page.first)*Clip.height,Clip.width,Clip.height);
+            if(Page.regions?[frame-Page.first] is {Length:6} r){
+                Sprite.Offset=new(r[4]-Clip.pivot[0],r[5]-Clip.pivot[1]);
+                Sprite.RegionRect=new(r[0],r[1],r[2],r[3]);
+            }else Sprite.RegionRect=new(0,(frame-Page.first)*Clip.height,Clip.width,Clip.height);
         }
     }
     private static readonly List<Instance> Active=[];
@@ -112,10 +119,10 @@ internal static class FieldFx
         if(fx!=null)fx.GlobalPosition=from;
         await HdArt.Wait(source,duration);
     }
-    internal static void Beam(NCreature? source,NCreature? target,string id,float thickness=1f)
+    internal static void Beam(NCreature? source,NCreature? target,string id,float thickness=1f,Vector2? origin=null)
     {
         if(!Alive(source)||!Alive(target)||!Effects.TryGetValue(id,out var clip))return;
-        var from=Center(source!)+new Vector2(-28,0);
+        var from=origin??(Center(source!)+new Vector2(-28,0));
         var to=Center(target!);
         var delta=to-from;
         float dist=Math.Max(64f,delta.Length());

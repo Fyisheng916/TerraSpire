@@ -2,7 +2,7 @@
 
 《杀戮尖塔 2》的可选第二幕「泰拉大陆」。击败第一幕首领后，与向导对话，选择「带路吧」前往泰拉大陆，或选择「继续爬塔」沿原版路线前进。
 
-[下载 Windows 试玩版](https://github.com/Fyisheng916/TerraSpire/releases/latest) · [Steam 创意工坊](https://steamcommunity.com/sharedfiles/filedetails/?id=3865230813) · [问题反馈](https://github.com/Fyisheng916/TerraSpire/issues) · [English](#english)
+[v1.1 更新日志](CHANGELOG.md) · [下载 Windows 版](https://github.com/Fyisheng916/TerraSpire/releases/latest) · [Steam 创意工坊](https://steamcommunity.com/sharedfiles/filedetails/?id=3865230813) · [问题反馈](https://github.com/Fyisheng916/TerraSpire/issues) · [English](#english)
 
 ![泰拉大陆的遭遇、精英、事件、遗物和药水](docs/overview.jpg)
 
@@ -12,15 +12,21 @@
 - 8 个专属事件、15 件遗物、10 种药水和 4 种向导纪念品
 - 简体中文与英文，跟随游戏语言切换
 
-## 安装 1.0.1 试玩版
+## v1.1
+
+世界吞噬者会分裂和生长，克苏鲁之脑苏醒后改用神经撕裂起手，蜂王的狂蜂冲刺横穿全场。新增多只怪物的立绘和动画，更新遗物、药水与状态图标。
+
+启用 Act Like It 2 时，可在第二幕岔路口选择泰拉大陆。在 BaseLib 的模组设置中找到 **泰拉尖塔 (TerraSpire)**，可调整第一幕难度、药水和遗物的掉落范围、精英专属遗物效果和泰拉事件权重。联机采用房主开局时的玩法设置，跨屏冲锋由每位玩家单独开关。
+
+## 安装 1.1.0
 
 本版适配 Windows 上的《杀戮尖塔 2》**v0.115.0**，需要 [BaseLib](https://steamcommunity.com/sharedfiles/filedetails/?id=3737335127) **3.4.9 或更高版本**。
 
-1. 退出游戏。在 [Releases](https://github.com/Fyisheng916/TerraSpire/releases/latest) 下载 `TerraSpire-v1.0.1-Windows.zip`。GitHub 自动生成的 Source code 压缩包需要自行编译。
+1. 退出游戏。在 [Releases](https://github.com/Fyisheng916/TerraSpire/releases/latest) 下载 `TerraSpire-v1.1.0-Windows.zip`。GitHub 自动生成的 Source code 压缩包需要自行编译。
 2. 将压缩包中的 `TerraSpire` 文件夹解压到游戏目录的 `mods` 下，确认 `mods/TerraSpire/TerraSpire.dll` 与 `TerraSpire.json`、`assets` 在同一目录。更新前请保留个人的 `TerraSpire.config.json`。
 3. 启用 BaseLib 和 TerraSpire，重启游戏并开始新局。若已通过创意工坊订阅，请只启用一份。
 
-多人模式仅做过本地双人模拟。请全队使用同一份安装包。反馈问题时，请附上游戏与模组版本、种子、角色、进阶、人数、房间、触发步骤和报错原文，注意遮蔽个人信息。
+联机已用本机两个游戏进程测试。请全队使用同一份安装包。反馈问题时，请附上游戏与模组版本、种子、角色、进阶、人数、房间、触发步骤和报错原文，注意遮蔽个人信息。
 
 ## English
 
@@ -28,7 +34,9 @@ TerraSpire adds an optional Terraria-themed Act 2 to Slay the Spire 2. Defeat th
 
 This release includes 14 regular encounters, 3 elite encounters, the Wall of Flesh, 8 events, 15 relics, 10 potions and 4 souvenirs. The mod follows the game's language setting and supports Simplified Chinese and English.
 
-Tested on **Windows with Slay the Spire 2 v0.115.0**. Install BaseLib 3.4.9 or later. With the game closed, extract the `TerraSpire` folder from the [Windows release](https://github.com/Fyisheng916/TerraSpire/releases/latest) into the game's `mods` directory. Enable both mods and restart. Keep only one copy of TerraSpire enabled. Multiplayer testing was limited to a local two-player simulation. All players should use the same build.
+Tested on **Windows with Slay the Spire 2 v0.115.0**. Install BaseLib 3.4.9 or later. With the game closed, extract the `TerraSpire` folder from the [Windows release](https://github.com/Fyisheng916/TerraSpire/releases/latest) into the game's `mods` directory. Enable both mods and restart. Keep only one copy of TerraSpire enabled. Multiplayer was tested with two local game clients. All players should use the same build.
+
+[What changed in v1.1](CHANGELOG.md#english) · With Act Like It 2 enabled, select Terraria at the Act 2 fork. Open TerraSpire in BaseLib’s mod settings to adjust Act 1 difficulty, potion and relic pools, classic elite relic effects and event frequency. Gameplay follows the host’s settings. Each player can toggle cross-screen animations locally.
 
 ## 从源码构建 / Build from source
 

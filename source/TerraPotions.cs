@@ -533,7 +533,7 @@ internal static class TerraPotionPoolFilterPatch
 {
     private static void Postfix(Player player, ref IEnumerable<PotionModel> __result)
     {
-        // When GlobalPotionPool is false (default) or in co-op, TerraSpire potions ONLY drop/appear inside TerraSpire Act 2!
+        // The lobby supplies the shared pool setting for multiplayer runs.
         if (TerraConfig.EffectiveGlobalPotionPool(player.RunState)) return;
         if (player.RunState.Act is TerraAct) return;
         __result = __result.Where(p => p is not TerraPotion).ToList();

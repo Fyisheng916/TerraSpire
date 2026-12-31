@@ -130,10 +130,14 @@ public abstract class TerraMonster : CustomMonsterModel
     protected virtual async Task<IReadOnlyList<DamageResult>> Strike(int damage, int hits)
     {
         string moveId = _activeMoveId;
-        CrossScreenCharge.PulsePosture(this, moveId);
-        var command = DamageCmd.Attack(damage).WithHitCount(hits).FromMonster(this)
-            .WithHitFx(CrossScreenCharge.NativeHitFx(this, moveId));
-        if (HdArt.IsHd(Creature.GetCreatureNode()?.Visuals)) command.WithNoAttackerAnim();
+        if(HdArt.Rig(Creature.GetCreatureNode()?.Visuals)==null)CrossScreenCharge.PulsePosture(this, moveId);
+        var command = DamageCmd.Attack(damage).WithHitCount(hits).FromMonster(this);
+        bool hd = HdArt.IsHd(Creature.GetCreatureNode()?.Visuals);
+        // Authored clips trigger their own impact once per damage marker.
+        if (!hd || (FieldTimeline.ImpactKey(this, moveId.ToLowerInvariant()) == null &&
+            !BattleAccents.HasOwnContact(this,moveId)))
+            command.WithHitFx(CrossScreenCharge.NativeHitFx(this, moveId));
+        if (hd) command.WithNoAttackerAnim();
         if (this is FieldEnemy { BeforePulse: { } before }) command.WithNoAttackerAnim().BeforeDamage(before);
         var attack = await command.Execute(null);
         var flat = attack.Results.SelectMany(x => x).ToArray();
@@ -187,7 +191,7 @@ public abstract class TerraMonster : CustomMonsterModel
     {
         if (target == Creature && (result.UnblockedDamage > 0 || result.BlockedDamage > 0) && Creature.IsAlive)
         {
-            HdArt.Hurt(Creature.GetCreatureNode()?.Visuals);
+            if(this is not WallOfFlesh { EyeRecoil: true }) HdArt.Hurt(Creature.GetCreatureNode()?.Visuals);
             if (this is WallOfFlesh)
                 HdArt.WallHealth(Creature.GetCreatureNode()?.Visuals, Creature.CurrentHp * 2 <= Creature.MaxHp);
         }
@@ -252,476 +256,6 @@ public sealed class HellBat : TerraMonster
     [Hit("BITE","迎面扑咬",7),Special("RETURN","折返",_=>Block(6),new DefendIntent())];
 }
 
-public sealed class EaterSegment : TerraMonster
-{
-    private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<ICombatState, RoundTracker> Trackers = new();
-    private sealed class RoundTracker
-    {
-        internal int EqualizedRound = 1;
-        internal int WeakRound = -1;
-        internal int VulnRound = -1;
-        internal bool PendingVuln;
-    }
-
-    internal bool JustSpawned { get; set; }
-    private int _promotedHeadRound = -1;
-    public int SeveredBodies { get; private set; }
-    protected override string NameZh => "世界吞噬者";
-    private List<EaterSegment> Alive => Peers<EaterSegment>().OrderBy(x => x.PositionIndex).ToList();
-
-    private List<List<EaterSegment>> GetChains(bool excludeJustSpawned = false)
-    {
-        var list = Alive.Where(x => !excludeJustSpawned || !x.JustSpawned).ToList();
-        var chains = new List<List<EaterSegment>>();
-        foreach (var seg in list)
-        {
-            if (chains.Count == 0 || seg.PositionIndex != chains[^1][^1].PositionIndex + 1)
-                chains.Add([seg]);
-            else
-                chains[^1].Add(seg);
-        }
-        return chains;
-    }
-
-    private List<EaterSegment> MyChain(bool excludeJustSpawned = false)
-    {
-        foreach (var ch in GetChains(excludeJustSpawned))
-            if (ch.Contains(this)) return ch;
-        return [this];
-    }
-
-    public bool Head => !Alive.Any(x => x.PositionIndex == PositionIndex - 1);
-    public bool Tail => !Head && !Alive.Any(x => !x.JustSpawned && x.PositionIndex == PositionIndex + 1);
-    public bool Single => !Alive.Any(x => !x.JustSpawned && Math.Abs(x.PositionIndex - PositionIndex) == 1);
-    public override string VisualLoopState => Single ? "single_idle" : "idle";
-    public int Chains => GetChains().Count;
-    protected override string Sprite => Head ? "worm_head" : Tail ? "worm_tail" : "worm_body";
-    protected override int Health => 40;
-    protected override float SpriteHeight => 198;
-
-    private int ActiveBodies => Math.Max(0, MyChain(true).Count - 2);
-    private int HeadBiteDamage => 7;
-    private int HeadHeavyDamage => SafeCreature is not { } c
-        ? 14
-        : Math.Max(1, 6 + (int)Math.Floor(AscensionTuning.Hp(this, 40) * 0.20m * c.CurrentHp / Math.Max(1, c.MaxHp)));
-    private int TailDamage => Math.Max(0, ActiveBodies * 2);
-
-    private const int MaxTotalSegments = 8;
-    private int _actedRound = -1;
-    internal int SyncedActionRound = -1;
-
-    private static bool ChainMeetsHp(List<EaterSegment> chain) =>
-        chain.Count > 0 &&
-        chain.Sum(x => Math.Max(0, x.Creature.CurrentHp)) * 8 >= chain.Sum(x => Math.Max(1, x.Creature.MaxHp));
-
-    private bool CanRegrow
-    {
-        get
-        {
-            int slots = MaxTotalSegments - Alive.Count;
-            if (slots <= 0) return false;
-            var myChain = MyChain(true);
-            if (!ChainMeetsHp(myChain)) return false;
-            // Deterministic front-to-back slot allocation across remaining un-acted chains so intents NEVER lie or double-count!
-            int round = CombatState.RoundNumber;
-            int usedBeforeMe = 0;
-            foreach (var ch in GetChains(true))
-            {
-                if (ch.Contains(this)) break;
-                if (ch[0]._actedRound == round || ch[0]._promotedHeadRound == round || ch[0].NextMove?.Id == stunnedMoveId) continue;
-                if (ChainMeetsHp(ch)) usedBeforeMe++;
-            }
-            return usedBeforeMe < slots;
-        }
-    }
-
-    internal List<EaterSegment> ChainBodiesForSync(string moveId) =>
-        MyChain(true).Where(x => !x.Head && !x.Tail && x.Creature.IsAlive && x.NextMove?.Id == moveId).ToList();
-
-    internal bool IsFirstSyncBody(string moveId)
-    {
-        var bodies = ChainBodiesForSync(moveId);
-        return bodies.Count == 0 || bodies[0] == this;
-    }
-
-    internal async Task ExecuteSyncedChargeAsync()
-    {
-        SyncedActionRound = CombatState.RoundNumber;
-        if (!Creature.IsAlive) return;
-        if (!Creature.HasPower<SalivaCharged>())
-            await PowerCmd.Apply<SalivaCharged>(new ThrowingPlayerChoiceContext(), Creature, 1, Creature, null);
-        await CreatureCmd.GainBlock(Creature, 4, ValueProp.Move, null);
-    }
-
-    internal async Task ExecuteSyncedSpitAsync(IReadOnlyList<Creature> targets)
-    {
-        if (!Creature.IsAlive || Head || Tail || NextMove?.Id == "REST" ||
-            SyncedActionRound == CombatState.RoundNumber ||
-            !CombatState.Players.Any(p => p.Creature.IsAlive)) return;
-        SyncedActionRound = CombatState.RoundNumber;
-        _activeMoveId = "SPIT";
-        var results = await Strike(AdjustDamage("SPIT", 4), 1);
-        if (Creature.GetPower<SalivaCharged>() is { } charged)
-            await PowerCmd.Remove(charged);
-        int heal = results.Where(r => r.Receiver.Player != null).Sum(r => r.UnblockedDamage);
-        if (heal > 0 && Creature.IsAlive)
-        {
-            if (Creature.GetCreatureNode() is { } to)
-            {
-                var flights = results.Where(r => r.Receiver.Player != null && r.UnblockedDamage > 0)
-                    .Select(r => r.Receiver.GetCreatureNode()).Where(n => n != null).Distinct()
-                    .Select(from => FieldFx.TravelAndWait(to, FieldFx.Center(from!), FieldFx.Center(to), "lifesteal", .28))
-                    .ToArray();
-                if (flights.Length > 0) await Task.WhenAll(flights);
-            }
-            FieldFx.On(Creature, "eater_blood_flow", .82f);
-            await CreatureCmd.Heal(Creature, heal, true);
-        }
-    }
-
-    internal async Task ExecuteSyncedAcidSpitAsync(IReadOnlyList<Creature> targets)
-    {
-        if (!Creature.IsAlive || Head || Tail || NextMove?.Id == "REST" ||
-            SyncedActionRound == CombatState.RoundNumber ||
-            !CombatState.Players.Any(p => p.Creature.IsAlive)) return;
-        SyncedActionRound = CombatState.RoundNumber;
-        _activeMoveId = "ACID_SPIT";
-        await Strike(AdjustDamage("ACID_SPIT", 3), 1);
-    }
-
-    protected override Task BeforeAction(string id, IReadOnlyList<Creature> targets)
-    {
-        _actedRound = CombatState.RoundNumber;
-        return Task.CompletedTask;
-    }
-
-    protected override int MoveIndex
-    {
-        get
-        {
-            if (JustSpawned) return 2; // REST / dormant on spawn turn
-            int beat = (Math.Max(1, CombatState.RoundNumber) - 1) % 3;
-            if (Head) return beat switch { 0 => 0, 1 => 1, _ => CanRegrow ? 8 : 9 };
-            if (Tail) return beat switch
-            {
-                0 => ActiveBodies > 0 ? 4 : 2,
-                1 => 5,
-                _ => ActiveBodies > 0 ? 6 : 7
-            };
-            // Body: Beat 0 = SALIVA_CHARGE (Buff + 4 Block), Beat 1 = SPIT (Lifesteal), Beat 2 = ACID_SPIT (Volley)
-            return beat switch { 0 => 10, 1 => 3, _ => 11 };
-        }
-    }
-
-    public override decimal ModifyDamageMultiplicative(Creature? target, decimal amount, ValueProp props,
-        Creature? dealer, CardModel? source, CardPlay? play) =>
-        target == Creature && Head && props.IsPoweredAttack() ? 1.2m : 1m;
-
-    protected override Move[] Moves() =>
-    [
-        // 0: Head T1 — (2 + trailing) x 2, min 4 per hit
-        new("BITE", "连环撕咬", () => HeadBiteDamage, () => 2),
-        // 1: Head T2 — 6 + 20% current HP
-        new("HEAVY_BITE", "巨颚重咬", () => HeadHeavyDamage, () => 1),
-        // 2: Body T3 & Spawn dormant — Zzz sleep intent (zero-delay skip straight to Tail!)
-        new("REST", "休眠", () => 0, () => 0, null, new SleepIntent()),
-        // 3: Body T2 — Magic Saliva 4, equal lifesteal
-        new("SPIT", "喷吐魔唾液", () => 4, () => 1),
-        // 4: Tail T1 — bodies x 2, guaranteed +1 Weak (max 1/turn globally)
-        new("TAIL_ATTACK", "甩尾", () => Math.Max(1, TailDamage), () => 1, async t =>
-        {
-            if (ActiveBodies <= 0) return;
-            var tracker = Trackers.GetOrCreateValue(CombatState);
-            if (tracker.WeakRound == CombatState.RoundNumber) return;
-            tracker.WeakRound = CombatState.RoundNumber;
-            await Debuff<WeakPower>(t, 1);
-        }, new DebuffIntent()),
-        // 5: Tail T2 — Heal this chain's Head for fixed 12 HP + 2 Vulnerable (max 1/turn globally)
-        new("TAIL_GUARD", "血肉滋养", () => 0, () => 0, async _ =>
-        {
-            var chain = MyChain(true);
-            if (chain.Count == 0) return;
-            var head = chain[0];
-            if (head.Creature.IsAlive)
-            {
-                int tailHeal = (int)Creature.ScaleHpForMultiplayer(12m, CombatState.Encounter, CombatState.Players.Count, CombatState.RunState.CurrentActIndex);
-                await CreatureCmd.Heal(head.Creature, tailHeal, true);
-                FieldFx.On(head.Creature, "eater_blood_flow", .72f);
-            }
-            var tracker = Trackers.GetOrCreateValue(CombatState);
-            if (tracker.VulnRound != CombatState.RoundNumber)
-            {
-                tracker.VulnRound = CombatState.RoundNumber;
-                tracker.PendingVuln = true;
-            }
-        }, new HealIntent(), new DebuffIntent()),
-        // 6: Tail T3 (with bodies) — bodies x 2 + whole chain +2 Strength
-        new("TAIL_FURY", "尾啸增幅", () => Math.Max(1, TailDamage), () => 1, async _ =>
-        {
-            foreach (var segment in MyChain(false).Where(x => x.Creature.IsAlive))
-                await PowerCmd.Apply<StrengthPower>(new ThrowingPlayerChoiceContext(), segment.Creature, 2, Creature, null);
-        }, new BuffIntent()),
-        // 7: Tail T3 (no bodies, 2-seg chain) — whole chain +2 Strength only
-        Special("TAIL_FURY_BUFF", "尾啸增幅", async _ =>
-        {
-            foreach (var segment in MyChain(false).Where(x => x.Creature.IsAlive))
-                await PowerCmd.Apply<StrengthPower>(new ThrowingPlayerChoiceContext(), segment.Creature, 2, Creature, null);
-        }, new BuffIntent()),
-        // 8: Head T3 — Regrow 1 segment (15/40 HP) behind chain tail
-        Special("REGROW", "腐化增生", async _ => await TryRegrow(), new SummonIntent()),
-        // 9: Head T3 fallback (low HP / cap) — +3 Strength
-        Special("HEAD_POWER", "饥渴狂怒", async _ => await Strength(3), new BuffIntent()),
-        // 10: Body T1 — Charge Magic Saliva + 4 Block
-        new("SALIVA_CHARGE", "蓄积魔唾液", () => 0, () => 0, async _ =>
-        {
-            if (!Creature.HasPower<SalivaCharged>())
-                await PowerCmd.Apply<SalivaCharged>(new ThrowingPlayerChoiceContext(), Creature, 1, Creature, null);
-            await CreatureCmd.GainBlock(Creature, 4, ValueProp.Move, null);
-        }, new BuffIntent(), new DefendIntent()),
-        // 11: Body T3 — Corrosive volley 3 (A10 4)
-        new("ACID_SPIT", "腐液喷射", () => 3, () => 1)
-    ];
-
-    protected override Task AnimateAttack(string id, IReadOnlyList<Creature> targets) =>
-        Head ? Art.JawSnap(Creature.GetCreatureNode()?.Visuals) :
-        Art.Projectile(Creature.GetCreatureNode(), targets.FirstOrDefault()?.GetCreatureNode());
-
-    protected override async Task AfterAction(string id, IReadOnlyList<Creature> targets)
-    {
-        if (!Creature.IsAlive) return;
-        if (id == "SPIT")
-        {
-            if (SyncedActionRound == CombatState.RoundNumber) return;
-            if (Creature.GetPower<SalivaCharged>() is { } charged)
-                await PowerCmd.Remove(charged);
-            int heal = LastResults.Where(r => r.Receiver.Player != null).Sum(r => r.UnblockedDamage);
-            if (heal > 0)
-            {
-                if (Creature.GetCreatureNode() is { } to)
-                {
-                    var flights = LastResults.Where(r => r.Receiver.Player != null && r.UnblockedDamage > 0)
-                        .Select(r => r.Receiver.GetCreatureNode()).Where(n => n != null).Distinct()
-                        .Select(from => FieldFx.TravelAndWait(to, FieldFx.Center(from!), FieldFx.Center(to), "lifesteal", .28))
-                        .ToArray();
-                    if (flights.Length > 0) await Task.WhenAll(flights);
-                }
-                FieldFx.On(Creature, "eater_blood_flow", .82f);
-                await CreatureCmd.Heal(Creature, heal, true);
-            }
-        }
-    }
-
-    private async Task TryRegrow()
-    {
-        var chain = MyChain(true);
-        if (chain.Count == 0) return;
-        if (Alive.Count >= MaxTotalSegments || !ChainMeetsHp(chain))
-        {
-            await Strength(3);
-            return;
-        }
-        var oldTail = chain[^1];
-        int insertIndex = oldTail.PositionIndex + 1;
-        // Shift any segments in later chains rightward by +1 so PositionIndex stays strictly unique & ordered.
-        foreach (var later in Alive.Where(x => x.PositionIndex >= insertIndex).OrderByDescending(x => x.PositionIndex))
-            later.PositionIndex++;
-
-        var segment = (EaterSegment)ModelDb.Monster<EaterSegment>().ToMutable();
-        segment.PositionIndex = insertIndex;
-        segment.HpOverride = 40;
-        segment.JustSpawned = true;
-        await CreatureCmd.Add(segment, CombatState);
-        int regrowHp = Math.Min(segment.Creature.MaxHp,
-            (int)Creature.ScaleHpForMultiplayer(15m, CombatState.Encounter, CombatState.Players.Count, CombatState.RunState.CurrentActIndex));
-        await CreatureCmd.SetCurrentHp(segment.Creature, regrowHp);
-
-        // Defer morphing oldTail (tail->body) until AfterSideTurnEnd so oldTail finishes its queued Tail move with its Tail sprite!
-        if (segment.Creature.GetCreatureNode() is { } newNode)
-        {
-            WormMotion.Add(newNode);
-            _ = MegaCrit.Sts2.Core.Helpers.TaskHelper.RunSafely(AnimateRegrowth(segment));
-        }
-        // Sync all remaining heads in case Alive.Count just reached MaxTotalSegments.
-        foreach (var other in Alive)
-            if (other != this && other.Head && !other.IsPerformingMove)
-                other.SyncDynamicMove();
-    }
-
-    private static async Task AnimateRegrowth(EaterSegment segment)
-    {
-        var visuals = segment.Creature.GetCreatureNode()?.Visuals;
-        if (visuals == null) return;
-        foreach (var state in new[] { "regrowth_start", "regrowth_segment", "regrowth_end" })
-        {
-            if (!segment.Creature.IsAlive) return;
-            if (HdArt.HasState(visuals, state))
-                await HdArt.Action(visuals, state, () => Task.CompletedTask);
-        }
-        if (segment.Creature.IsAlive)
-            HdArt.Loop(visuals, segment.VisualLoopState);
-    }
-
-    private string ExpectedMoveId => MoveIndex switch
-    {
-        0 => "BITE",
-        1 => "HEAVY_BITE",
-        2 => "REST",
-        3 => "SPIT",
-        4 => "TAIL_ATTACK",
-        5 => "TAIL_GUARD",
-        6 => "TAIL_FURY",
-        7 => "TAIL_FURY_BUFF",
-        8 => "REGROW",
-        9 => "HEAD_POWER",
-        10 => "SALIVA_CHARGE",
-        _ => "ACID_SPIT"
-    };
-
-    private void SyncRoleMoveImmediate()
-    {
-        if (!Creature.IsAlive || IsPerformingMove || MoveStateMachine == null || NextMove == null || NextMove.Id == stunnedMoveId)
-            return;
-        int round = CombatState.RoundNumber;
-        bool alreadyActed = SyncedActionRound == round || _actedRound == round;
-        string wanted = (alreadyActed || (Head && _promotedHeadRound == round)) ? "REST" : ExpectedMoveId;
-        if (NextMove.Id != wanted && MoveStateMachine.States[wanted] is MoveState targetState)
-            SetMoveImmediate(targetState, true);
-        RefreshIntent();
-    }
-
-    private void SyncDynamicMove()
-    {
-        if (!Creature.IsAlive || IsPerformingMove || MoveStateMachine == null || NextMove == null || NextMove.Id == stunnedMoveId)
-            return;
-        if (Head && NextMove.Id == "REGROW" && !CanRegrow && MoveStateMachine.States["HEAD_POWER"] is MoveState power)
-            SetMoveImmediate(power, true);
-        else if (Head && NextMove.Id == "HEAD_POWER" && CanRegrow && MoveStateMachine.States["REGROW"] is MoveState regrow)
-            SetMoveImmediate(regrow, true);
-        RefreshIntent();
-    }
-
-    public override async Task AfterAddedToRoom()
-    {
-        await base.AfterAddedToRoom();
-        await PowerCmd.Apply<SegmentedPower>(new ThrowingPlayerChoiceContext(), Creature, 1, Creature, null);
-    }
-
-    public override async Task BeforeSideTurnStart(PlayerChoiceContext context, CombatSide side,
-        IReadOnlyList<Creature> participants, ICombatState state)
-    {
-        if (side != CombatSide.Player || Alive.FirstOrDefault() != this) return;
-        var tracker = Trackers.GetOrCreateValue(CombatState);
-        if (state.RoundNumber <= 1 || tracker.EqualizedRound == state.RoundNumber) return;
-        tracker.EqualizedRound = state.RoundNumber;
-
-        // Equalize HP independently within each contiguous worm chain.
-        foreach (var chain in GetChains(false))
-        {
-            if (chain.Count < 2) continue;
-            int total = chain.Sum(x => Math.Max(0, x.Creature.CurrentHp));
-            int average = total / chain.Count;
-            int remainder = total % chain.Count;
-            bool changed = false;
-            for (int i = 0; i < chain.Count; i++)
-            {
-                int prevHp = chain[i].Creature.CurrentHp;
-                int targetHp = Math.Clamp(average + (i < remainder ? 1 : 0), 1, chain[i].Creature.MaxHp);
-                if (prevHp != targetHp)
-                {
-                    if (targetHp > prevHp)
-                        await CreatureCmd.Heal(chain[i].Creature, targetHp - prevHp, true);
-                    else
-                        await CreatureCmd.SetCurrentHp(chain[i].Creature, targetHp);
-                    changed = true;
-                }
-            }
-            if (changed)
-            {
-                foreach (var seg in chain)
-                {
-                    var visuals = seg.Creature.GetCreatureNode()?.Visuals;
-                    if (visuals != null)
-                    {
-                        HdArt.Once(visuals, "blood_equalize", seg.VisualLoopState);
-                        FieldFx.On(seg.Creature, "eater_blood_flow", .72f);
-                    }
-                }
-            }
-        }
-        foreach (var seg in Alive)
-        {
-            seg.SyncRoleMoveImmediate();
-        }
-    }
-
-    public override async Task BeforeSideTurnEndEarly(PlayerChoiceContext context, CombatSide side,
-        IEnumerable<Creature> participants)
-    {
-        if (side != CombatSide.Enemy || Alive.FirstOrDefault() != this) return;
-        var tracker = Trackers.GetOrCreateValue(CombatState);
-        if (!tracker.PendingVuln) return;
-        tracker.PendingVuln = false;
-        var targets = CombatState.PlayerCreatures.Where(p => p.IsAlive).ToArray();
-        if (targets.Length > 0) await PowerCmd.Apply<VulnerablePower>(context, targets, 2, Creature, null);
-    }
-
-    public override Task AfterSideTurnEnd(PlayerChoiceContext context, CombatSide side, IEnumerable<Creature> participants)
-    {
-        if (side == CombatSide.Enemy && JustSpawned)
-        {
-            JustSpawned = false;
-            foreach (var seg in Alive)
-            {
-                if (seg.Creature.GetCreatureNode()?.Visuals is { } vis && GodotObject.IsInstanceValid(vis))
-                {
-                    if (HdArt.IsHd(vis)) HdArt.ChangeWorm(vis, seg.Sprite, seg.Single);
-                    else Art.ChangeWorm(vis, seg.Sprite);
-                }
-            }
-        }
-        return Task.CompletedTask;
-    }
-
-    public override async Task AfterDamageReceived(PlayerChoiceContext context, Creature target, DamageResult result,
-        ValueProp props, Creature? dealer, CardModel? source)
-    {
-        await base.AfterDamageReceived(context, target, result, props, dealer, source);
-        if (target == Creature && Creature.IsAlive)
-        {
-            // Head T2 damage depends on Head CurrentHp; Head T3 Regrow depends on chain HP & shared 7-segment cap across all chains.
-            foreach (var seg in Alive)
-                if (seg.Head) seg.SyncDynamicMove();
-        }
-    }
-
-    public override async Task AfterDeath(PlayerChoiceContext ctx, Creature dead, CardModel? source, bool prevented, float time)
-    {
-        if (dead.Monster is EaterSegment deadSeg && !prevented && Alive.FirstOrDefault() == this)
-        {
-            foreach (var segment in Alive)
-            {
-                // If a Body morphed into Head or Tail, strip obsolete Body-only SalivaCharged buff immediately!
-                if ((segment.Head || segment.Tail) && segment.Creature.GetPower<SalivaCharged>() is { } staleCharge)
-                    await PowerCmd.Remove(staleCharge);
-
-                // Track exact round a Body/Tail was promoted to Head (segment directly ahead died).
-                // Keeps newly promoted Heads in REST across ALL 3 beats and any subsequent kills in the same round,
-                // while preserving native Stun priority inside SyncRoleMoveImmediate().
-                if (segment.Head && segment.PositionIndex == deadSeg.PositionIndex + 1)
-                    segment._promotedHeadRound = CombatState.RoundNumber;
-                segment.SyncRoleMoveImmediate();
-                var visuals = segment.Creature.GetCreatureNode()?.Visuals;
-                if (HdArt.IsHd(visuals))
-                {
-                    HdArt.ChangeWorm(visuals!, segment.Sprite, segment.Single);
-                    if (Math.Abs(segment.PositionIndex - deadSeg.PositionIndex) == 1 && HdArt.HasState(visuals, "sever"))
-                        HdArt.Once(visuals, "sever", segment.VisualLoopState);
-                }
-                else Art.ChangeWorm(visuals, segment.Sprite);
-            }
-        }
-    }
-}
 
 public sealed class Creeper : TerraMonster
 {
@@ -738,12 +272,12 @@ public sealed class Creeper : TerraMonster
     };
     protected override Move[] Moves() =>
     [
-        Hit("CHARGE", "冲撞", 12),
+        Hit("CHARGE", "冲撞", 15),
         Special("WEAKEN", "脆弱凝视", t => Debuff<FrailPower>(t), new DebuffIntent()),
-        Hit("BITE_WEAK", "撕咬", 7, 1, t => Debuff<WeakPower>(t), new DebuffIntent()),
-        Hit("BITE", "撕咬", 5),
+        Hit("BITE_WEAK", "衰弱凝视", 8, 1, t => Debuff<WeakPower>(t), new DebuffIntent()),
+        Hit("BITE", "晶体撞击", 9),
         Special("WOUND", "飞眼扰乱", t => AddWound(t), new StatusIntent(1)),
-        Hit("DOUBLE", "连撞", 7, 2)
+        Hit("DOUBLE", "连撞", 8, 2)
     ];
     public override async Task AfterDeath(PlayerChoiceContext c, Creature dead, CardModel? source, bool prevented, float t)
     {
@@ -762,7 +296,7 @@ public sealed class Brain : TerraMonster
     protected override float SpriteHeight => 338;
     protected override bool Flying => true;
     // Phase 1: T1 DISTURB once -> every subsequent turn EYE_POWER (+1 Str & +4 Block to all Creepers).
-    // Phase 2: loops CHARGE -> TEAR -> DISTURB_PHASE.
+    // AWAKEN leaves Step at zero. Phase 2 loops TEAR -> CHARGE -> DISTURB_PHASE.
     protected override int MoveIndex => _phase2 ? 3 + (Step % 3) : (Step == 0 ? 0 : 1);
     protected override Move[] Moves() =>
     [
@@ -772,10 +306,11 @@ public sealed class Brain : TerraMonster
         }, new DebuffIntent()),
         new("EYE_POWER", "飞眼强化", () => 0, () => 0, async _ =>
         {
-            foreach (var eye in Peers<Creeper>())
+            foreach (var eye in Peers<Creeper>().ToArray())
             {
+                if (!eye.Creature.IsAlive || _phase2) continue;
                 await PowerCmd.Apply<StrengthPower>(new ThrowingPlayerChoiceContext(), eye.Creature, 1, Creature, null);
-                await CreatureCmd.GainBlock(eye.Creature, 4, ValueProp.Move, null);
+                if (eye.Creature.IsAlive) await CreatureCmd.GainBlock(eye.Creature, 4, ValueProp.Move, null);
             }
         }, new BuffIntent(), new DefendIntent()),
         Special("EYE_GUARD", "飞眼护幕", async _ =>
@@ -783,13 +318,12 @@ public sealed class Brain : TerraMonster
             foreach (var eye in Peers<Creeper>())
                 await CreatureCmd.GainBlock(eye.Creature, 6, ValueProp.Move, null);
         }, new DefendIntent()),
-        Hit("CHARGE", "幻象奇袭", 23),
         Hit("TEAR", "神经撕裂", 5, 3, async t =>
         {
-            await Debuff<FrailPower>(t, 2);
-            await Debuff<WeakPower>(t, 2);
-            await Debuff<VulnerablePower>(t, 2);
+            await Debuff<WeakPower>(t);
+            await Debuff<VulnerablePower>(t);
         }, new DebuffIntent()),
+        Hit("CHARGE", "幻象奇袭", 23),
         new(
             "DISTURB_PHASE",
             "精神扰动",
@@ -804,18 +338,19 @@ public sealed class Brain : TerraMonster
             new BuffIntent()),
         Special("AWAKEN", "苏醒", _ => Task.CompletedTask, new UnknownIntent())
     ];
-    protected override bool AdvancesMoveSequence(string id) => id != "AWAKEN";
+    // A phase-one move may still be unwinding when a reaction kills the last eye.
+    protected override bool AdvancesMoveSequence(string id) =>
+        _phase2 ? id is "TEAR" or "CHARGE" or "DISTURB_PHASE" : id != "AWAKEN";
     public bool Protected => Peers<Creeper>().Any();
+
+    // Removal/banishment can bypass Creeper.AfterDeath entirely.
+    public override Task BeforeSideTurnStart(PlayerChoiceContext context, CombatSide side,
+        IReadOnlyList<Creature> participants, ICombatState state) =>
+        !_phase2 && Creature.IsAlive && !Protected ? OnCreeperDeathAsync() : Task.CompletedTask;
     public async Task OnCreeperDeathAsync()
     {
-        if (Protected)
-        {
-            var vis = Creature.GetCreatureNode()?.Visuals;
-            if (HdArt.IsHd(vis) && HdArt.HasState(vis, "eye_death"))
-                HdArt.Once(vis, "eye_death", "idle");
-            return;
-        }
-        if (_phase2) return;
+        if (Protected) return;
+        if (_phase2 || !Creature.IsAlive) return;
         _phase2 = true; Step = 0;
         var visuals = Creature.GetCreatureNode()?.Visuals;
         if (HdArt.IsHd(visuals)) HdArt.Once(visuals, "awaken_transition", "phase2_idle");
@@ -846,7 +381,7 @@ public sealed class Brain : TerraMonster
     public override async Task AfterPreventingDeath(Creature creature)
     {
         if (creature == SafeCreature && (Protected || !_phase2))
-            await CreatureCmd.SetCurrentHp(creature, Math.Max(1, _savedPreDeathHp > 1 ? _savedPreDeathHp : creature.MaxHp));
+            await CreatureCmd.SetCurrentHp(creature, Math.Clamp(_savedPreDeathHp, 1, creature.MaxHp));
     }
     public override async Task AfterAddedToRoom()
     {
@@ -941,7 +476,7 @@ public sealed class Skeletron : TerraMonster
         RefreshIntent();
     }
     public override string TraitName => "双手守护";
-    public override string TraitText => "每只手使头部受到的攻击伤害减少30%。手被击败时，头部获得2点力量；两只手全部被击败时，头部眩晕1回合。";
+    public override string TraitText => "每只手使头部受到的攻击伤害降低30%。每失去一只手，头部获得2点力量。失去双手后，头部眩晕1回合。";
     public override decimal ModifyDamageMultiplicative(Creature? target, decimal amount, ValueProp props, Creature? dealer, CardModel? source, CardPlay? play) =>
         target == Creature && props.IsPoweredAttack() ? 1 - .30m * Peers<SkeletronHand>().Count() : 1m;
     protected override async Task BeforeAction(string id, IReadOnlyList<Creature> targets)
@@ -1035,7 +570,7 @@ public sealed class WallOfFlesh : TerraMonster
     public bool IsMidPhase => _phase == 1;
     public bool IsClosePhase => _phase == 2;
     public override string TraitName => "世界邪恶";
-    public override string TraitText => "每2回合在诅咒焰与灵液雨中二选一；第3回合起每次选择时血肉墙获得2点力量。";
+    public override string TraitText => "每2回合选择诅咒焰或灵液雨。第3回合起，每次选择使血肉墙获得2点力量。";
     public override NCreatureVisuals? CreateCustomVisuals() => Art.WallVisuals();
 
     private int PhaseForHp => SafeCreature is not { } c ? 0 :
@@ -1144,7 +679,7 @@ public sealed class WallOfFlesh : TerraMonster
         string state = next >= 2 ? "phase_mid_to_close" : "phase_remote_to_mid";
         if (visuals != null && HdArt.HasState(visuals, state))
         {
-            HdArt.Once(visuals, state, "idle");
+            HdArt.Reaction(visuals, state, "idle");
             FieldFx.On(Creature, "wall_phase_transition", .86f);
         }
     }
@@ -1263,16 +798,21 @@ public sealed class WallOfFlesh : TerraMonster
         ? (int)Creature.ScaleHpForMultiplayer(35m, cs.Encounter, cs.Players.Count, cs.RunState.CurrentActIndex)
         : 35;
 
+    internal bool EyeRecoil { get; private set; }
     internal async Task OnEyeBroken(PlayerChoiceContext context, WallEye eye)
     {
         _lastBrokenEye = eye;
         int recoil = EyeBreakRecoil;
         bool permanent = IsClosePhase || (Creature.CurrentHp - recoil) * 3 <= Creature.MaxHp;
-        // Close the broken eye & fire break VFX IMMEDIATELY (zero pause before recoil dmg!)
+        // Close the lid before applying recoil. The wall column stays fixed.
         await eye.Close(permanent ? 0 : 2, permanent);
         if (!permanent) _swapEye = true;
-        FieldFx.On(Creature, "wall_eye_break", .85f);
-        await CreatureCmd.Damage(context, Creature, recoil, ValueProp.Unblockable | ValueProp.Unpowered, null, null, null);
+        EyeRecoil = true;
+        try
+        {
+            await CreatureCmd.Damage(context, Creature, recoil, ValueProp.Unblockable | ValueProp.Unpowered | ValueProp.SkipHurtAnim, null, null, null);
+        }
+        finally { EyeRecoil = false; }
         // Do not switch current-turn intents or open the second eye mid-turn; only play cue if crossing a threshold.
         if (Creature.IsAlive && Creature.CombatState != null)
         {

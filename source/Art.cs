@@ -161,14 +161,6 @@ public static class Art
         {clock.Key=key;clock.First=start;clock.Count=count;clock.Fps=fps;clock.Loop=loop;clock.Elapsed=0;}
         sprite.Frame=0;
     }
-    public static void ChangeWorm(NCreatureVisuals? visuals,string key)
-    {
-        if(visuals==null||!GodotObject.IsInstanceValid(visuals))return;
-        if(HdArt.IsHd(visuals)){HdArt.ChangeWorm(visuals,key,false);return;}
-        if(visuals.Body.GetNodeOrNull<AnimatedSprite2D>("AnimatedSprite2D") is not {} sprite)return;
-        sprite.Scale=Vector2.One*(198f/Sprites[key].frame_height);
-        SetFrames(visuals,key,0,1,Sprites[key].fps,true);
-    }
     public static NCreatureVisuals BoneSerpentVisuals()
     {
         var root=Visuals("bone_serpent",230,true);

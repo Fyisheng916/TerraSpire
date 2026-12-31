@@ -20,10 +20,11 @@ public sealed class QueenBee : TerraMonster
     protected override string NameZh => "蜂王";
     protected override string Sprite => "queen_bee";
     protected override float SpriteHeight => 315;
+    public override float DeathAnimLengthOverride => HdArt.Has(Sprite) ? 1.0f : 0f; // 39 frames at 42 fps
     protected override bool Flying => true;
     protected override int Health => 165;
     public override string TraitName => "毒刺蜂巢";
-    public override string TraitText => "你每打出1张攻击牌，向你的弃牌堆加入1张「毒刺」。生命降至66%/33%以下时，狂蜂冲刺额外多攻击1次。";
+    public override string TraitText => "每打出1张攻击牌，弃牌堆加入1张「毒刺」。蜂王生命不高于2/3时，狂蜂冲刺攻击4次，不高于1/3时攻击5次。";
 
     private int DashHits => SafeCreature is not { } c ? 3 :
         c.CurrentHp * 3 > c.MaxHp * 2 ? 3 :
@@ -87,17 +88,18 @@ public sealed class QueenBee : TerraMonster
         return Task.CompletedTask;
     }
 
-    public override async Task AfterDamageReceived(PlayerChoiceContext context, Creature target,
-        DamageResult result, ValueProp props, Creature? dealer, CardModel? source)
+    public override Task AfterCurrentHpChanged(Creature creature, decimal delta)
     {
-        await base.AfterDamageReceived(context, target, result, props, dealer, source);
-        if (target == Creature && Creature.IsAlive && !_dashLocked)
+        // Healing and direct HP changes can cross a threshold too. The count
+        // already shown when the player ended their turn must remain locked.
+        if (creature == SafeCreature && creature.IsAlive && !_dashLocked && NextMove?.Id == "DASH")
             RefreshIntent();
+        return Task.CompletedTask;
     }
 
     public override async Task AfterCardPlayed(PlayerChoiceContext context, CardPlay cardPlay)
     {
-        if (!Creature.IsAlive || cardPlay.Card.Type != CardType.Attack ||
+        if (!Creature.IsAlive || CombatManager.Instance.IsOverOrEnding || cardPlay.Card.Type != CardType.Attack ||
             cardPlay.Card.Owner?.Creature is not { IsAlive: true } player)
             return;
         FieldFx.On(Creature, "queen_bee_swarm", .65f);
@@ -189,7 +191,7 @@ public sealed class HoneySac : TerraMonster
             var queen = Peers<QueenBee>().FirstOrDefault();
             int blk = queen?.HoneyBlockReward ?? 10;
             int heal = queen?.HoneyHealReward ?? 20;
-            return TLoc.Format($"击破时获得{blk}点格挡。若存活至蜂王冲刺结束，蜂王吞食并回复{heal}点生命。");
+            return TLoc.Format($"击破后获得{blk}点格挡。冲刺结束时若仍存活，蜂王将吞食它并回复{heal}点生命。");
         }
     }
 
@@ -230,6 +232,7 @@ public sealed class WallEye : TerraMonster
     private int _closedTurns;
     private bool _permanentlyBroken;
     private bool _breakPending;
+    internal bool Breaking => _breakPending;
     private bool _initialized;
     internal bool IsUpper => Start == 0;
     public override bool IsInteractable => !_initialized || (Open && !_permanentlyBroken);
@@ -334,8 +337,7 @@ public sealed class WallEye : TerraMonster
     {
         await base.AfterAddedToRoom();
         await PowerCmd.Apply<MinionPower>(new ThrowingPlayerChoiceContext(), Creature, 1, Creature, null);
-        // Pre-warm break, permanent_break & closed_idle textures on room entry so eye-break has 0ms disk hitch!
-        HdArt.Prewarm("wall_eye", "break", "permanent_break", "closed_idle", "open");
+        HdArt.Prewarm("wall_eye", "closed_idle", "open");
         _initialized = true;
         SyncInteractability();
     }
@@ -352,14 +354,12 @@ public sealed class WallEye : TerraMonster
         _closedTurns = permanent ? int.MaxValue : turns;
         _permanentlyBroken = permanent;
         var visuals = Creature.GetCreatureNode()?.Visuals;
-        if (visuals != null)
-        {
-            if (permanent && HdArt.HasState(visuals, "permanent_break"))
-                HdArt.Hold(visuals, "permanent_break");
-            else
-                HdArt.Once(visuals, "break", "closed_idle");
-            FieldFx.On(Creature, permanent ? "wall_eye_permanent_break" : "wall_eye_break", .82f);
-        }
+        // Change the eye in place. Permanent closure still uses the same static closed lid.
+        if (visuals != null) HdArt.ReturnToLoop(visuals, "closed_idle");
+        // Dislodge any Fool arrows embedded in the eye before clearing powers, since WallEye closes instead of dying!
+        var dislodgeCtx = new ThrowingPlayerChoiceContext();
+        foreach (var impaled in Creature.Powers.OfType<ImpaledPower>().ToArray())
+            await impaled.DislodgeAllArrows(dislodgeCtx, null);
         // Clear all non-trait/non-minion powers (e.g. Poison, Weak, Vulnerable) on BOTH temporary closure and permanent break.
         foreach (var p in Creature.Powers.Where(p => p is not EnemyTrait and not MinionPower).ToArray())
             await PowerCmd.Remove(p);

@@ -47,12 +47,9 @@ public sealed class TerraGuide : TerraEvent
             if(_resolved)return;
             _resolved=true;
             var run=Game.Run!;var owner=Owner!;
-            var journey=Journey.Read(owner);journey.GuideSeen=true;journey.Entered=true;journey.Save(owner);
             if(run.Acts.Count>1&&run.Acts[1] is not TerraAct)
                 Game.ReplaceSecondAct(run);
-            int slot=run.GetPlayerSlotIndex(owner);
-            var gift=PickGuideSouvenir(run,owner,slot);
-            if(gift!=null) await RelicCmd.Obtain(gift.ToMutable(),owner);
+            await Welcome(run,owner);
             Finish("向导拨开树枝，露出一条通往陌生森林的小路。");
             TryQueueNextActWhenAllFinished(run);
         }),
@@ -74,6 +71,16 @@ public sealed class TerraGuide : TerraEvent
         if(NextActQueued.TryGetValue(run,out _))return;
         NextActQueued.Add(run,new());
         QueueNextAct(run);
+    }
+    internal static async Task Welcome(RunState run,MegaCrit.Sts2.Core.Entities.Players.Player owner)
+    {
+        var journey=Journey.Read(owner);
+        if(journey.GuideSeen||journey.Entered)return;
+        journey.GuideSeen=true;
+        journey.Entered=true;
+        journey.Save(owner);
+        var gift=PickGuideSouvenir(run,owner,run.GetPlayerSlotIndex(owner));
+        if(gift!=null)await RelicCmd.Obtain(gift.ToMutable(),owner);
     }
     private static RelicModel? PickGuideSouvenir(RunState run,MegaCrit.Sts2.Core.Entities.Players.Player owner,int playerIdx)
     {

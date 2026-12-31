@@ -32,7 +32,7 @@ internal static class AscensionTuning
             (ManEater,68)=>72,
             (FireImp,58)=>62,(FireImp,110)=>118,
             (DarkCaster,68)=>73,
-            (EaterSegment,40)=>44,(EaterSegment,5)=>5,
+            (EaterSegment,180)=>200,
             (Brain,110)=>120,(Creeper,33)=>39,
             (Skeletron,175)=>186,(SkeletronHand,42)=>45,
             (QueenBee,165)=>180,(QueenBee,175)=>190,(QueenBee,150)=>165,(HoneyBee,22)=>24,(HoneySac,18)=>20,
@@ -57,7 +57,7 @@ internal static class AscensionTuning
             Demon=>move is "CHARGE" or "SICKLES" or "RAM"?2:1,
             BloodZombie=>2,
             Drippler=>value>=12?2:1,
-            EaterSegment=>1,
+            EaterSegment=>2,
             QueenBee=>1,
             HoneyBee=>1,
             HoneySac=>0,
@@ -80,11 +80,6 @@ internal static class AscensionTuning
         return value+gain;
     }
 
-    internal static int WormDamage(bool head,bool heavy)
-    {
-        int value=head?(heavy?10:6):(heavy?4:2);
-        return Deadly&&(head||heavy)?value+1:value;
-    }
 
     internal static int Block(TerraMonster monster,int value)
     {

@@ -181,8 +181,7 @@ public sealed class EaterEncounter : TerraEncounter
 {
     public EaterEncounter() : base(RoomType.Elite) { }
     protected override (MonsterModel, int, int)[] Lineup() =>
-        [M<EaterSegment>(0,40),M<EaterSegment>(0,40),M<EaterSegment>(0,40),
-         M<EaterSegment>(0,40),M<EaterSegment>(0,40)];
+        [M<EaterSegment>()];
 }
 public sealed class BrainEncounter : TerraEncounter
 {
